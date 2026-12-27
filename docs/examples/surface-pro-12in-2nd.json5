@@ -48,6 +48,15 @@
       save_domain: "org.surface.cell",
       save_key: "roaming",
     },
+    {
+      // Only on a kernel that offers the upright display size (780 × 1170 in Display Size): which of the tablet's
+      // long edges is up. A kernel without the value has no such switch.
+      id: "upright-way",
+      kind: "sysctl-toggle",
+      label: { en: "Flip Upright Screen", "zh-Hans": "竖屏上下颠倒", "zh-Hant": "直向畫面上下顛倒" },
+      symbol: "rectangle.portrait.rotate",
+      sysctl: "kern.surface_turn",
+    },
   ],
   cellular: {
     state: "kern.surface_cell_state",
