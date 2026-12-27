@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause-Patent
 // The ErhaiStatus device profile of the Surface Pro 12-inch (2nd Edition, 5G) running olunx/UniXNU-surface-pro-12in-2nd,
 // whose build installs it and starts the app with -ProfilePath. Only what that port's kernel really offers is named
-// here: it publishes no frequencies and no temperatures yet, so the panel shows none.
+// here: it publishes no frequencies yet, so the panel shows none; the two temperatures are the chip's hottest sensor and the
+// GPU's own, as the kernel's GPU driver reads them.
 {
   schema: 1,
   // The header shows this name and not the product name the machine reports, which is long enough to reach the
@@ -15,6 +16,9 @@
   },
   hardware: {
     gpu_name: "Adreno X2-45",
+    // Tenths of a degree; no value while the kernel has no valid sensor (a kernel without them: the rows stay away).
+    cpu_temp: { sysctl: "kern.surface_temp_chip", scale: 0.1 },
+    gpu_temp: { sysctl: "kern.surface_temp_gpu", scale: 0.1 },
     // The port's battery is not the service this app reads, and macOS shows the battery itself: no power card, no power
     // item in the menu bar, no settings for them.
     power: false,
