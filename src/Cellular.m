@@ -76,6 +76,11 @@ static void tell(NSString *title, NSString *text) {
         NSURL *folder = [support URLByAppendingPathComponent:@"ErhaiStatus" isDirectory:YES];
         [NSFileManager.defaultManager createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:NULL];
         _file = [folder URLByAppendingPathComponent:@"cellular-usage.json"];
+        if (spec.importUsage && ![NSFileManager.defaultManager fileExistsAtPath:_file.path]) {
+            // Once: the days an earlier tool counted. Its file is left as it is.
+            NSString *earlier = spec.importUsage.stringByExpandingTildeInPath;
+            [NSFileManager.defaultManager copyItemAtPath:earlier toPath:_file.path error:NULL];
+        }
         [self load];
     }
     return self;

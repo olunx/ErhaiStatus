@@ -76,6 +76,9 @@ typedef NS_ENUM(NSInteger, ErhaiNetLinkKind) {
 @property (nonatomic, readonly, copy, nullable) NSString *operatorSysctl;
 // Where a chosen network is written down (key "operator") for the next start.
 @property (nonatomic, readonly, copy, nullable) NSString *saveDomain;
+// A usage file of the same form kept by an earlier tool (a path, ~ for the home folder): taken over once, when this
+// app has none of its own yet.
+@property (nonatomic, readonly, copy, nullable) NSString *importUsage;
 @end
 
 // Something the device's kernel does when asked: an integer written to a sysctl, which then reads as `busy` until it is

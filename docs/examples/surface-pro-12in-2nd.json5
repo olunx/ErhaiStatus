@@ -48,6 +48,8 @@
     operators: "kern.surface_cell_operators",
     operator: "kern.surface_cell_operator",
     save_domain: "org.surface.cell",
+    // The days the port's earlier menu bar tool counted.
+    import_usage: "~/Library/Application Support/Surface5G/usage.json",
   },
   // The firmware starts Windows once when the kernel has noted 1 on the system disk, then macOS again.
   boot_switch: {

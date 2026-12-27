@@ -178,6 +178,8 @@ For a device whose kernel driver offers the cellular modem's state as sysctls. T
 
 Usage is bytes a day and nothing else, in `~/Library/Application Support/ErhaiStatus/cellular-usage.json`, kept for about a year. The app reads, shows and stores no number of the device or of the SIM. The names of the networks are shown while the menu is open; only a network's number or `auto` is given to the driver or written down.
 
+An optional `import_usage` names a usage file of the same form kept by an earlier tool (a path, `~` for the home folder). It is taken over once, when the app has no usage file of its own yet, and left as it is.
+
 ## actions
 
 An array of things the device's kernel does when asked, shown in the More menu. The app writes an integer to a sysctl, then reads it twice a second (for a minute at most) until it is no longer `busy`, and shows the result that goes with the value read.

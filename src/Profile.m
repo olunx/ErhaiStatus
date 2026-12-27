@@ -266,6 +266,7 @@ typedef NS_ENUM(uint8_t, ErhaiSourceKind) {
 @interface ErhaiCellularSpec ()
 @property (nonatomic, copy) NSString *stateSysctl;
 @property (nonatomic, copy, nullable) NSString *rxSysctl, *txSysctl, *scanSysctl, *operatorsSysctl, *operatorSysctl, *saveDomain;
+@property (nonatomic, copy, nullable) NSString *importUsage;
 @end
 
 @implementation ErhaiCellularSpec
@@ -455,7 +456,8 @@ static NSArray<NSString *> *profileCandidates(void) {
 
     NSDictionary *cell = [root[@"cellular"] isKindOfClass:[NSDictionary class]] ? root[@"cellular"] : nil;
     if (cell) {
-        warnUnknown(cell, @[@"state", @"rx_bytes", @"tx_bytes", @"scan", @"operators", @"operator", @"save_domain"], @"cellular");
+        warnUnknown(cell, @[@"state", @"rx_bytes", @"tx_bytes", @"scan", @"operators", @"operator", @"save_domain",
+                            @"import_usage"], @"cellular");
         ErhaiCellularSpec *spec = [[ErhaiCellularSpec alloc] init];
         spec.stateSysctl = stringValue(cell[@"state"]);
         spec.rxSysctl = stringValue(cell[@"rx_bytes"]);
@@ -464,6 +466,7 @@ static NSArray<NSString *> *profileCandidates(void) {
         spec.operatorsSysctl = stringValue(cell[@"operators"]);
         spec.operatorSysctl = stringValue(cell[@"operator"]);
         spec.saveDomain = stringValue(cell[@"save_domain"]);
+        spec.importUsage = stringValue(cell[@"import_usage"]);
         if (spec.stateSysctl) {
             _cellular = spec;
         } else {
