@@ -57,8 +57,11 @@ CGFloat ErhaiPopoverMaxHeightForVisibleHeight(CGFloat visibleHeight);
 @property (nonatomic, assign) BOOL launchAtLogin;
 // The cellular modem's lines in the network card; nil hides a line.
 @property (nonatomic, copy, nullable) NSString *cellularStatus;
-// The network card's title while the cellular link carries the traffic ("Carrier 5G"); nil: "Cellular".
+// "Carrier 5G": the heading above the quick controls, and the network card's title while the cellular link carries the
+// traffic; nil: "Cellular".
 @property (nonatomic, copy, nullable) NSString *cellularTitle;
+// "connected · signal 4/5" at the right of that heading; nil while the kernel has no modem values: no heading then.
+@property (nonatomic, copy, nullable) NSString *cellularDetail;
 @property (nonatomic, copy, nullable) NSString *cellularUsage;
 // Maximum height allowed for the popover content; 0 leaves it unconstrained.
 @property (nonatomic, assign) CGFloat maxContentHeight;

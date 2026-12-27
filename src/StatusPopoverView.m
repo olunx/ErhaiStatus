@@ -1091,6 +1091,11 @@ static const ErhaiFlagBox kPanelBoxes[] = {
     ErhaiPillView *_expandToggleBtn;
 
     ErhaiBentoCardView *_controlsCard;
+    // The cellular network's heading above the quick controls: "Carrier 5G" and, at the right, "connected · signal 4/5".
+    NSImageView *_cellSymbolView;
+    NSTextField *_cellTitleLabel;
+    NSTextField *_cellDetailLabel;
+    BOOL _cellHeadingShown;
     NSArray<ErhaiControlButton *> *_controlButtons;
     NSDictionary<NSString *, ErhaiLevelRow *> *_levelRows;
 
@@ -1258,6 +1263,12 @@ static NSTextField *addLabel(NSView *parent, NSFont *font, NSColor *color, NSTex
     [_dashboardGroup addSubview:_expandToggleBtn];
 
     _controlsCard = [[ErhaiBentoCardView alloc] initWithFrame:NSZeroRect];
+    NSTextField *cellTitle = nil;
+    _cellSymbolView = addCardHeader(_controlsCard, @"antenna.radiowaves.left.and.right", L(@"panel.net.cellular"), 130.0, &cellTitle);
+    _cellTitleLabel = cellTitle;
+    _cellDetailLabel = addLabel(_controlsCard, digitFont(10.0, NSFontWeightRegular), [NSColor tertiaryLabelColor],
+                                NSTextAlignmentRight, NSMakeRect(kTitleX + 134.0, 11.0, kInnerWidth - kInset - kTitleX - 134.0, 14.0));
+    _cellSymbolView.hidden = _cellTitleLabel.hidden = _cellDetailLabel.hidden = YES;
     NSMutableArray *buttons = [NSMutableArray array];
     for (ErhaiControl *control in _model.controls) {
         ErhaiControlButton *button = [[ErhaiControlButton alloc] initWithControl:control];
@@ -1750,16 +1761,19 @@ static NSTextField *addLabel(NSView *parent, NSFont *font, NSColor *color, NSTex
         if (!b.hidden) [visible addObject:b];
     }
     if (visible.count == 0) return 0.0;
+    // With a cellular modem the card begins with the network's heading; the buttons follow below it.
+    _cellSymbolView.hidden = _cellTitleLabel.hidden = _cellDetailLabel.hidden = !_cellHeadingShown;
+    CGFloat top = _cellHeadingShown ? 38.0 : kInset;
     CGFloat columnW = floor((kInnerWidth - 2 * kGap) / (CGFloat)kControlsPerRow);
     for (NSUInteger i = 0; i < visible.count; ++i) {
         NSUInteger row = i / kControlsPerRow, col = i % kControlsPerRow;
         NSUInteger inRow = MIN((NSUInteger)kControlsPerRow, visible.count - row * kControlsPerRow);
         CGFloat x0 = floor((kInnerWidth - columnW * (CGFloat)inRow) / 2.0);
-        visible[i].frame = NSMakeRect(x0 + columnW * (CGFloat)col, kInset + (kControlHeight + 10.0) * (CGFloat)row,
+        visible[i].frame = NSMakeRect(x0 + columnW * (CGFloat)col, top + (kControlHeight + 10.0) * (CGFloat)row,
                                       columnW, kControlHeight);
     }
     NSUInteger rows = (visible.count + kControlsPerRow - 1) / kControlsPerRow;
-    CGFloat y = kInset + (kControlHeight + 10.0) * (CGFloat)rows;
+    CGFloat y = top + (kControlHeight + 10.0) * (CGFloat)rows;
     for (ErhaiControlButton *b in _controlButtons) {
         ErhaiLevelRow *row = _levelRows[b.control.identifier];
         row.hidden = b.hidden || b.control.state != ErhaiControlOn;
@@ -2062,6 +2076,14 @@ static NSBitmapImageRep *bitmap(NSSize size, CGFloat scale) {
                               ofRow:_netPacketsRow];
     reshape |= [_netDetail setValue:self.cellularStatus ofRow:_netCellRow];
     reshape |= [_netDetail setValue:self.cellularUsage ofRow:_netCellUsageRow];
+    // The heading above the quick controls, for as long as the kernel has modem values.
+    BOOL heading = self.cellularDetail != nil;
+    setText(_cellTitleLabel, self.cellularTitle ?: L(@"panel.net.cellular"));
+    setText(_cellDetailLabel, self.cellularDetail ?: @"");
+    if (heading != _cellHeadingShown) {
+        _cellHeadingShown = heading;
+        reshape = YES;
+    }
     return reshape;
 }
 

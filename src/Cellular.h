@@ -21,6 +21,9 @@ NS_ASSUME_NONNULL_BEGIN
 // "Carrier 5G": the name of the network it is registered with and the generation of the connection; nil when not
 // registered or when the kernel gives neither.
 @property (nonatomic, readonly, copy, nullable) NSString *titleText;
+// "connected · signal 4/5" ("roaming · …" when roaming, "not registered"): what the panel shows beside the title; nil
+// while the kernel has no modem values in this start.
+@property (nonatomic, readonly, copy, nullable) NSString *detailText;
 // "today 120 MB · period 3.2 GB", or nil without counters.
 @property (nonatomic, readonly, copy, nullable) NSString *usageText;
 
