@@ -54,6 +54,9 @@ CGFloat ErhaiPopoverMaxHeightForVisibleHeight(CGFloat visibleHeight);
 // Whether all parameters show now; the preference only sets it at launch.
 @property (nonatomic, assign) BOOL expanded;
 @property (nonatomic, assign) BOOL launchAtLogin;
+// The cellular modem's lines in the network card; nil hides a line.
+@property (nonatomic, copy, nullable) NSString *cellularStatus;
+@property (nonatomic, copy, nullable) NSString *cellularUsage;
 // Maximum height allowed for the popover content; 0 leaves it unconstrained.
 @property (nonatomic, assign) CGFloat maxContentHeight;
 

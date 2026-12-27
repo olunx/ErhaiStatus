@@ -6,6 +6,7 @@
 #include <IOKit/IOMessage.h>
 #include <IOKit/pwr_mgt/IOPMLib.h>
 #include <notify.h>
+#include <sys/sysctl.h>
 #include <stdatomic.h>
 
 // Exported by CoreGraphics and IOKit without a header; Scroll Reverser and LinearMouse use the same calls.
@@ -113,6 +114,58 @@ extern void IOHIDEventSetFloatValue(ErhaiHIDEventRef event, uint32_t field, doub
     CFPreferencesSetAppValue((__bridge CFStringRef)_spec.key, stored ? kCFBooleanTrue : kCFBooleanFalse, domain);
     CFPreferencesAppSynchronize(domain);
     if (_spec.notify) notify_post(_spec.notify.UTF8String);
+    [self refresh];
+}
+
+@end
+
+#pragma mark - Kernel value
+
+// An integer the device's kernel keeps (a sysctl), 0 for off. With a save domain the choice is written there too, for
+// whatever sets the kernel's value again at the next start. A kernel without the value leaves the control off, and a
+// refused change leaves it as it was.
+@interface ErhaiSysctlControl : ErhaiControl
+@end
+
+@implementation ErhaiSysctlControl {
+    ErhaiControlSpec *_spec;
+    BOOL _value;
+}
+
+- (instancetype)initWithSpec:(ErhaiControlSpec *)spec {
+    self = [super init];
+    if (!self) return nil;
+    _spec = spec;
+    self.identifier = spec.identifier;
+    self.label = spec.label;
+    self.symbol = spec.symbol;
+    [self read];
+    return self;
+}
+
+- (void)read {
+    int value = 0;
+    size_t size = sizeof(value);
+    _value = sysctlbyname(_spec.sysctlName.UTF8String, &value, &size, NULL, 0) == 0 && size == sizeof(value) && value != 0;
+}
+
+- (ErhaiControlState)state {
+    return _value ? ErhaiControlOn : ErhaiControlOff;
+}
+
+- (void)refresh {
+    [self read];
+    [self changed];
+}
+
+- (void)toggle {
+    [self read];
+    int wanted = _value ? 0 : 1;
+    if (sysctlbyname(_spec.sysctlName.UTF8String, NULL, NULL, &wanted, sizeof(wanted)) == 0 && _spec.saveDomain && _spec.saveKey) {
+        CFStringRef domain = (__bridge CFStringRef)_spec.saveDomain;
+        CFPreferencesSetAppValue((__bridge CFStringRef)_spec.saveKey, (__bridge CFNumberRef)@(wanted), domain);
+        CFPreferencesAppSynchronize(domain);
+    }
     [self refresh];
 }
 
@@ -442,6 +495,15 @@ static NSString *const kTrustChanged = @"com.apple.accessibility.api";
 NSArray<ErhaiControl *> *ErhaiMakeControls(ErhaiProfile *profile, ErhaiPrefStore *store) {
     NSMutableArray<ErhaiControl *> *controls = [NSMutableArray array];
     for (ErhaiControlSpec *spec in profile.controls) {
+        if (spec.sysctlName) {
+            // A kernel without the value has no such switch.
+            int value = 0;
+            size_t size = sizeof(value);
+            if (sysctlbyname(spec.sysctlName.UTF8String, &value, &size, NULL, 0) == 0) {
+                [controls addObject:[[ErhaiSysctlControl alloc] initWithSpec:spec]];
+            }
+            continue;
+        }
         [controls addObject:spec.levels.count > 0 ? [[ErhaiLevelControl alloc] initWithSpec:spec store:store]
                                                  : [[ErhaiPreferenceControl alloc] initWithSpec:spec]];
     }

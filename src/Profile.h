@@ -37,6 +37,11 @@ typedef NS_ENUM(NSInteger, ErhaiNetLinkKind) {
 @property (nonatomic, readonly, copy) NSString *setKey;
 @property (nonatomic, readonly, copy) NSString *levelKey;
 @property (nonatomic, readonly, copy) NSArray<NSNumber *> *levels;
+// sysctl-toggle: an integer the kernel keeps, 0 for off; with a save domain the choice is also written there as an
+// integer under the save key, for whatever sets it again at the next start.
+@property (nonatomic, readonly, copy, nullable) NSString *sysctlName;
+@property (nonatomic, readonly, copy, nullable) NSString *saveDomain;
+@property (nonatomic, readonly, copy, nullable) NSString *saveKey;
 @end
 
 @interface ErhaiBootTarget : NSObject
@@ -51,11 +56,40 @@ typedef NS_ENUM(NSInteger, ErhaiNetLinkKind) {
 @end
 
 @interface ErhaiBootSwitchSpec : NSObject
-@property (nonatomic, readonly) ErhaiService *service;
+// Either the IOKit service with its request and pending properties, or one integer sysctl that takes the target's id as a
+// number and reads back the pending one (the cancel value when none is pending).
+@property (nonatomic, readonly, nullable) ErhaiService *service;
+@property (nonatomic, readonly, copy, nullable) NSString *sysctlName;
 @property (nonatomic, readonly, copy) NSString *requestKey;
 @property (nonatomic, readonly, copy) NSString *pendingKey;
 @property (nonatomic, readonly, copy) NSString *cancelValue;
 @property (nonatomic, readonly, copy) NSArray<ErhaiBootTarget *> *targets;
+@end
+
+// The cellular modem's sysctls (CellularFormat.h says what they hold). Only `state` is required.
+@interface ErhaiCellularSpec : NSObject
+@property (nonatomic, readonly, copy) NSString *stateSysctl;
+@property (nonatomic, readonly, copy, nullable) NSString *rxSysctl;
+@property (nonatomic, readonly, copy, nullable) NSString *txSysctl;
+@property (nonatomic, readonly, copy, nullable) NSString *scanSysctl;
+@property (nonatomic, readonly, copy, nullable) NSString *operatorsSysctl;
+@property (nonatomic, readonly, copy, nullable) NSString *operatorSysctl;
+// Where a chosen network is written down (key "operator") for the next start.
+@property (nonatomic, readonly, copy, nullable) NSString *saveDomain;
+@end
+
+// Something the device's kernel does when asked: an integer written to a sysctl, which then reads as `busy` until it is
+// done and as its result after that.
+@interface ErhaiActionSpec : NSObject
+@property (nonatomic, readonly, copy) NSString *identifier;
+@property (nonatomic, readonly, copy) NSString *label;
+@property (nonatomic, readonly, copy) NSString *sysctlName;
+@property (nonatomic, readonly) int value;
+// The action is offered only while this sysctl reads 1.
+@property (nonatomic, readonly, copy, nullable) NSString *presentSysctl;
+@property (nonatomic, readonly) int busyValue;
+// Result (as a decimal string, or "default") -> @[title, text].
+@property (nonatomic, readonly, copy) NSDictionary<NSString *, NSArray<NSString *> *> *results;
 @end
 
 // Hardware slots, named by what the panel shows. Frequencies are in MHz, temperatures in °C, limits and brightness in %.
@@ -97,9 +131,16 @@ extern NSString *const kErhaiSlotBrightness;
 @property (nonatomic, readonly, copy) NSArray<NSString *> *clusterNames;
 // IOKit class of a network controller -> its ErhaiNetLinkKind.
 @property (nonatomic, readonly, copy) NSDictionary<NSString *, NSNumber *> *networkClasses;
+// A registry property of a network controller (or of a service above it) that names its kind: "wifi", "ethernet", "usb"
+// or "cellular". For a driver whose one controller class serves several kinds of network. Looked at before the classes.
+@property (nonatomic, readonly, copy, nullable) NSString *networkKindProperty;
+// The kind such a property's value names; nil for any other value.
+- (nullable NSNumber *)networkKindNamed:(nullable id)value;
 @property (nonatomic, readonly, copy, nullable) NSString *fastChargeMarker;
 @property (nonatomic, readonly, copy) NSArray<ErhaiControlSpec *> *controls;
 @property (nonatomic, readonly, nullable) ErhaiBootSwitchSpec *bootSwitch;
+@property (nonatomic, readonly, nullable) ErhaiCellularSpec *cellular;
+@property (nonatomic, readonly, copy) NSArray<ErhaiActionSpec *> *actions;
 @property (nonatomic, readonly, copy) NSDictionary<NSString *, id> *defaultPrefs;
 
 - (nullable ErhaiSource *)source:(NSString *)slot;

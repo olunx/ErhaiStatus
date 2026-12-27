@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+// The ErhaiStatus device profile of the Surface Pro 12-inch (2nd Edition, 5G) running olunx/UniXNU-surface-pro-12in-2nd,
+// whose build installs it and starts the app with -ProfilePath. Only what that port's kernel really offers is named
+// here: it publishes no frequencies and no temperatures yet, so the panel shows none.
+{
+  schema: 1,
+  device: { symbol: "ipad.landscape" },
+  platform: {
+    // No `directory`: the port has no releases, so nothing is checked for updates.
+    github: "olunx/UniXNU-surface-pro-12in-2nd",
+    // The port's LaunchAgent starts the app and every build replaces it.
+    manages_app: true,
+  },
+  hardware: {
+    gpu_name: "Adreno X2-45",
+    brightness: { iokit: "SurfaceBacklight", key: "IODisplayParameters/brightness" },
+    // Wi-Fi and the 5G modem are two instances of one Ethernet controller class; each names its kind in this property.
+    network_kind_property: "surface-link",
+    // A kernel from before the property: the first interface is the Wi-Fi.
+    network_classes: { YogaEthernet: "wifi" },
+  },
+  controls: [
+    {
+      id: "cell-data",
+      kind: "sysctl-toggle",
+      label: { en: "Mobile Data", "zh-Hans": "移动数据", "zh-Hant": "行動數據" },
+      symbol: "antenna.radiowaves.left.and.right",
+      sysctl: "kern.surface_cell_data",
+      // The port's login job (etc/cell/apply.sh) gives the kernel these again after a start.
+      save_domain: "org.surface.cell",
+      save_key: "data",
+    },
+    {
+      id: "cell-roaming",
+      kind: "sysctl-toggle",
+      label: { en: "Data Roaming", "zh-Hans": "数据漫游", "zh-Hant": "數據漫遊" },
+      symbol: "globe",
+      sysctl: "kern.surface_cell_roaming",
+      save_domain: "org.surface.cell",
+      save_key: "roaming",
+    },
+  ],
+  cellular: {
+    state: "kern.surface_cell_state",
+    rx_bytes: "kern.surface_cell_rx_bytes",
+    tx_bytes: "kern.surface_cell_tx_bytes",
+    scan: "kern.surface_cell_scan",
+    operators: "kern.surface_cell_operators",
+    operator: "kern.surface_cell_operator",
+    save_domain: "org.surface.cell",
+  },
+  // The firmware starts Windows once when the kernel has noted 1 on the system disk, then macOS again.
+  boot_switch: {
+    sysctl: "kern.surface_windows",
+    cancel_value: "0",
+    targets: [
+      { id: "1", label: "Windows", symbol: "pc" },
+    ],
+  },
+  actions: [
+    {
+      // Only when macOS runs from the internal disk: the logs of the last starts go to the D500 system stick.
+      id: "logs-to-d500",
+      label: { en: "Copy Logs to D500", "zh-Hans": "把日志拷到 D500", "zh-Hant": "把日誌拷到 D500" },
+      sysctl: "kern.surface_logs_copy",
+      value: 1,
+      present: "kern.surface_inner",
+      busy: 1,
+      results: {
+        "2": { title: { en: "Logs Copied to D500", "zh-Hans": "日志已拷到 D500", "zh-Hant": "日誌已拷到 D500" },
+               text: { en: "Unplug the D500 and export the logs on the Mac as usual.",
+                       "zh-Hans": "现在可以拔下 D500，插到 Mac 上照常导出日志。",
+                       "zh-Hant": "現在可以拔下 D500，插到 Mac 上照常匯出日誌。" } },
+        "-1": { title: { en: "D500 Not Found", "zh-Hans": "没有找到 D500", "zh-Hant": "沒有找到 D500" },
+                text: { en: "Plug in the D500 system stick and choose this again.",
+                        "zh-Hans": "插上 D500 这块系统盘，再点一次。", "zh-Hant": "插上 D500 這塊系統碟，再點一次。" } },
+        default: { title: { en: "Not Copied", "zh-Hans": "没有拷成", "zh-Hant": "沒有拷成" },
+                   text: { en: "Try the D500 in another port.", "zh-Hans": "换个接口插 D500 再试一次。",
+                           "zh-Hant": "換個連接埠插 D500 再試一次。" } },
+      },
+    },
+  ],
+  default_prefs: {},
+}

@@ -1062,6 +1062,8 @@ static const ErhaiFlagBox kPanelBoxes[] = {
     ErhaiDetailList *_netDetail;
     NSTextField *_netIfaceRow;
     NSTextField *_netPacketsRow;
+    NSTextField *_netCellRow;
+    NSTextField *_netCellUsageRow;
 
     ErhaiBentoCardView *_powerCard;
     NSImageView *_powerSymbolView;
@@ -1347,6 +1349,10 @@ static NSTextField *addLabel(NSView *parent, NSFont *font, NSColor *color, NSTex
     _netDetail = [[ErhaiDetailList alloc] initWithFontSize:10.5];
     _netIfaceRow = [_netDetail addRow:L(@"panel.net.kv.iface")];
     _netPacketsRow = [_netDetail addRow:L(@"panel.net.kv.packets")];
+    _netCellRow = [_netDetail addRow:L(@"panel.net.kv.cell")];
+    _netCellUsageRow = [_netDetail addRow:L(@"panel.net.kv.cellUsage")];
+    [_netDetail setValue:nil ofRow:_netCellRow];
+    [_netDetail setValue:nil ofRow:_netCellUsageRow];
     [_netCard addSubview:_netDetail];
 }
 
@@ -2039,6 +2045,8 @@ static NSBitmapImageRep *bitmap(NSSize size, CGFloat scale) {
     reshape |= [_netDetail setValue:[NSString stringWithFormat:L(@"panel.net.packets.val"), ErhaiCount(net.totalRxPackets),
                                      ErhaiCount(net.totalTxPackets), ErhaiCount(net.totalErrors)]
                               ofRow:_netPacketsRow];
+    reshape |= [_netDetail setValue:self.cellularStatus ofRow:_netCellRow];
+    reshape |= [_netDetail setValue:self.cellularUsage ofRow:_netCellUsageRow];
     return reshape;
 }
 

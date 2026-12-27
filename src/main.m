@@ -7,6 +7,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <ServiceManagement/ServiceManagement.h>
 #import "BootSwitch.h"
+#import "Cellular.h"
 #import "Controls.h"
 #import "MenuBarRenderer.h"
 #import "Prefs.h"
@@ -72,6 +73,9 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
 
     NSMenuItem *_updateMenuItem;
     NSMenuItem *_toolUpdateMenuItem;
+
+    ErhaiCellular *_cellular;
+    NSMutableArray<NSMenuItem *> *_deviceMenuItems;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
@@ -80,6 +84,9 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
     _profile = [ErhaiProfile load];
     _store = [[ErhaiPrefStore alloc] initWithProfileDefaults:_profile.defaultPrefs];
     _controls = ErhaiMakeControls(_profile, _store);
+    if (_profile.cellular || _profile.actions.count > 0) {
+        _cellular = [[ErhaiCellular alloc] initWithSpec:_profile.cellular actions:_profile.actions];
+    }
 
     NSDictionary *info = [NSBundle mainBundle].infoDictionary;
     _toolVersion = info[@"CFBundleShortVersionString"];
@@ -162,6 +169,7 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
     _cpu = [_metrics sampleCpu];
     _mem = [_metrics sampleMemory];
     _net = [_metrics sampleNetwork];
+    [_cellular sample];
     _power = [_metrics readPowerFull:NO];
     [self pushNetSparklineSample];
     [self updateStatusBarImage];
@@ -234,6 +242,7 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
     _cpu = [_metrics sampleCpu];
     _mem = [_metrics sampleMemory];
     _net = [_metrics sampleNetwork];
+    [_cellular sample];
     _details = [_metrics sampleDetails:[_popoverController detailsNeeded] primaryInterface:_net.primaryInterface];
     _power = [_metrics readPowerFull:YES];
     _thermalState = [NSProcessInfo processInfo].thermalState;
@@ -426,6 +435,8 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
 }
 
 - (void)refreshPopoverTelemetry {
+    _popoverController.cellularStatus = _cellular.statusText;
+    _popoverController.cellularUsage = _cellular.usageText;
     [_popoverController updateWithCpu:_cpu
                          cpuSparkline:_cpuHistory
                              cpuCount:_cpuHistoryCount
@@ -588,6 +599,7 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
     _cpu = [_metrics sampleCpu];
     _mem = [_metrics sampleMemory];
     _net = [_metrics sampleNetwork];
+    [_cellular sample];
     [self pushCpuSparklineSample];
     [self pushNetSparklineSample];
     [self updateStatusBarImage];
@@ -643,6 +655,7 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
     if (prefs.flags[ErhaiFlagBarMemory]) _mem = [_metrics sampleMemory];
     if (prefs.flags[ErhaiFlagBarNetwork]) {
         _net = [_metrics sampleNetwork];
+        [_cellular sample];
         [self pushNetSparklineSample];
     }
     if ([self powerInBar]) _power = [_metrics readPowerFull:_popoverOpen];
@@ -770,8 +783,24 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
     [_platformUpdater showChangelogPanel];
 }
 
+// The device's own items (the cellular network's choice and usage period, the profile's actions) as things stand now, above
+// Customize; none on a Mac without them.
+- (void)refreshDeviceMenuItems {
+    for (NSMenuItem *item in _deviceMenuItems) [self.moreMenu removeItem:item];
+    _deviceMenuItems = [NSMutableArray array];
+    NSArray<NSMenuItem *> *items = [_cellular menuItems];
+    if (items.count == 0) return;
+    // Before the last three: Customize, a separator, Quit.
+    NSInteger at = MAX(self.moreMenu.numberOfItems - 3, 0);
+    for (NSMenuItem *item in [items arrayByAddingObject:[NSMenuItem separatorItem]]) {
+        [self.moreMenu insertItem:item atIndex:at++];
+        [_deviceMenuItems addObject:item];
+    }
+}
+
 - (void)popoverRequestShowMoreMenuFromView:(NSView *)anchorView {
     [self refreshUpdateState];
+    [self refreshDeviceMenuItems];
     NSPoint pt = NSMakePoint(0.0, anchorView.bounds.size.height + 4.0);
     [self.moreMenu popUpMenuPositioningItem:nil atLocation:pt inView:anchorView];
 }

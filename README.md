@@ -94,7 +94,7 @@
 }
 ```
 
-完整格式见[设备配置](docs/PROFILE.md)，一加平板 2 Pro 的完整配置见 [docs/examples/onepluspad-2pro.json5](docs/examples/onepluspad-2pro.json5)。
+带蜂窝网络（移动数据、漫游、流量、运营商选择）的配置见 [docs/examples/surface-pro-12in-2nd.json5](docs/examples/surface-pro-12in-2nd.json5)。完整格式见[设备配置](docs/PROFILE.md)，一加平板 2 Pro 的完整配置见 [docs/examples/onepluspad-2pro.json5](docs/examples/onepluspad-2pro.json5)。
 
 ## 常见问题
 

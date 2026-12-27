@@ -195,7 +195,13 @@ static BOOL readLimit(ErhaiSource *source, double *value, NSUInteger index) {
 - (ErhaiNetLinkKind)classifyInterface:(const char *)name {
     io_service_t svc = IOServiceGetMatchingService(kIOMainPortDefault, IOBSDNameMatching(kIOMainPortDefault, 0, name));
     __block ErhaiNetLinkKind kind = ErhaiNetLinkNone;
-    if (svc) {
+    if (svc && _profile.networkKindProperty) {
+        id named = CFBridgingRelease(IORegistryEntrySearchCFProperty(svc, kIOServicePlane,
+            (__bridge CFStringRef)_profile.networkKindProperty, kCFAllocatorDefault,
+            kIORegistryIterateRecursively | kIORegistryIterateParents));
+        kind = (ErhaiNetLinkKind)[_profile networkKindNamed:named].integerValue;
+    }
+    if (svc && kind == ErhaiNetLinkNone) {
         [_profile.networkClasses enumerateKeysAndObjectsUsingBlock:^(NSString *cls, NSNumber *k, BOOL *stop) {
             if (ErhaiRegConformsUpward(svc, cls.UTF8String)) {
                 kind = (ErhaiNetLinkKind)k.integerValue;

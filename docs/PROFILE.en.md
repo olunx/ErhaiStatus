@@ -5,7 +5,7 @@
 
 A device profile is an optional JSON5 file that tells ErhaiStatus about one device: readings that macOS's own interfaces do not provide, the device's own switches, buttons that restart into other operating systems, and the device's default settings. Without a profile, ErhaiStatus shows what every Mac has.
 
-A complete example is the profile of the OnePlus Pad 2 Pro: [examples/onepluspad-2pro.json5](examples/onepluspad-2pro.json5).
+A complete example is the profile of the OnePlus Pad 2 Pro: [examples/onepluspad-2pro.json5](examples/onepluspad-2pro.json5). One with a cellular modem is the profile of the Surface Pro 12-inch (5G): [examples/surface-pro-12in-2nd.json5](examples/surface-pro-12in-2nd.json5).
 
 ## Where the app looks
 
@@ -95,6 +95,7 @@ Three more keys are not sources:
 |---|---|
 | `cluster_names` | The names of the CPU clusters, fastest first, by language if needed. Without it, the system's `hw.perflevelN.name`. |
 | `network_classes` | Maps IOKit class names of network controllers to `wifi`, `ethernet`, `usb` or `cellular`. When an interface's service or one of its ancestors is such a class, the network card shows that kind. Other interfaces go by the type the system reports. |
+| `network_kind_property` | The name of a registry property, on a network controller or a service above it, whose value is `wifi`, `ethernet`, `usb` or `cellular`. For a driver whose one controller class serves several kinds of network; looked at before `network_classes`. |
 | `fast_charge` | Text that, found in the charger's description (in any case), marks fast charging. An input or a charger rating of 18 W or more also counts as fast. |
 
 ## controls
@@ -104,7 +105,7 @@ An array of switches, shown among the panel's quick controls and optionally as t
 | Key | Description |
 |---|---|
 | `id` | The identifier, also used for the control's placement in `default_prefs`. |
-| `kind` | `preference-toggle` or `iokit-level`, below. |
+| `kind` | `preference-toggle`, `iokit-level` or `sysctl-toggle`, below. |
 | `label` | The name shown, by language if needed. |
 | `symbol` | An SF Symbols name, by default `switch.2`. |
 
@@ -127,6 +128,13 @@ An array of switches, shown among the panel's quick controls and optionally as t
 | `levels` | The levels to choose from, positive integers from low to high. |
 
 An entry without `id`, `label` or a key its kind needs is ignored; `invert` and `notify` of `preference-toggle` are optional.
+
+`sysctl-toggle` switches an integer the kernel keeps (a sysctl), 0 for off, such as a cellular modem's mobile data and data roaming. A kernel without the value has no such switch.
+
+| Key | Meaning |
+|---|---|
+| `sysctl` | The sysctl's name. The logged-in user must be allowed to write it. |
+| `save_domain`, `save_key` | Optional, both or neither: after a change that the kernel took, 0 or 1 is written as an integer under this key of this preferences domain, for the device's own login job to give the kernel again after the next start. |
 
 ## boot_switch
 
@@ -152,6 +160,37 @@ Each target:
 | `update` | Optional, for the target whose restart is the first step of updating the platform: what the user does after the restart, by language if needed. While there is a new version, the release notes window has a Restart and Update button; it shows this text first, and on confirmation requests this target and restarts. Give it to one target only. |
 
 Without any of the first five keys, or with no targets, the whole `boot_switch` is ignored.
+
+A `boot_switch` can also use one integer sysctl in the kernel in place of an IOKit service: give `sysctl` (its name), `cancel_value` and `targets`, and leave out `iokit`, `request` and `pending`. A target's `id` is then the integer written, a value read back other than `cancel_value` is a pending request, and a target's `present` has no effect.
+
+## cellular
+
+For a device whose kernel driver offers the cellular modem's state as sysctls. The network card's details gain two rows: where the modem is registered (home network or roaming, connected or not, signal in bars) and the data used (today, this period). The More menu gains Network Operator (automatic, search, choose by hand) and the day of the month the usage period starts. The two switches, mobile data and data roaming, are `sysctl-toggle` controls.
+
+| Key | Meaning |
+|---|---|
+| `state` | Integer. Bits 0 to 3 say where the modem is registered (1 the home network, 2 roaming, else not registered), bit 4 that a data connection is up, bits 8 to 15 the signal (0 to 31; more means not known). The only required key. |
+| `rx_bytes`, `tx_bytes` | 64-bit counters: bytes received and sent over the cellular network since the start. Usage is kept only with both. |
+| `scan` | Integer. Writing 1 starts a search for networks; 1 or 2 read back mean it is under way, 3 done, 4 failed, a negative value that there is no modem in this start. |
+| `operators` | String: the networks the last search found, one a line: number, state (bit 0 the home network, bit 1 not allowed), signal and name, tabs between. |
+| `operator` | String. Reads as `mode number state` (mode `auto` or `manual`; state 1 and 2 switching, 3 taken, 4 refused); takes `auto` or a network's number of five or six digits. |
+| `save_domain` | Optional. The chosen network (its number, or `auto`) is written under the key `operator` of this preferences domain, for the device's own login job to choose again after the next start. |
+
+Usage is bytes a day and nothing else, in `~/Library/Application Support/ErhaiStatus/cellular-usage.json`, kept for about a year. The app reads, shows and stores no number of the device or of the SIM. The names of the networks are shown while the menu is open; only a network's number or `auto` is given to the driver or written down.
+
+## actions
+
+An array of things the device's kernel does when asked, shown in the More menu. The app writes an integer to a sysctl, then reads it twice a second (for a minute at most) until it is no longer `busy`, and shows the result that goes with the value read.
+
+| Key | Meaning |
+|---|---|
+| `id` | Identifier. |
+| `label` | The menu item's name; can be given per language. |
+| `sysctl` | The integer sysctl's name. A kernel without it has no such item. |
+| `value` | The value written, 1 by default. |
+| `present` | Optional name of an integer sysctl; the item is shown only while it reads 1. |
+| `busy` | The value that means still under way, 1 by default. |
+| `results` | A map from the result (as a string, such as `"2"` or `"-1"`) to `{ title, text }`, which can be given per language; `default` is for values not listed. |
 
 ## default_prefs
 

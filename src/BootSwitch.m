@@ -3,8 +3,20 @@
 #import "StatusFormat.h"
 #include <ApplicationServices/ApplicationServices.h>
 #include <CoreServices/CoreServices.h>
+#include <errno.h>
+#include <sys/sysctl.h>
+
+static BOOL readInt(NSString *name, int *value) {
+    size_t size = sizeof(*value);
+    return sysctlbyname(name.UTF8String, value, &size, NULL, 0) == 0 && size == sizeof(*value);
+}
 
 NSArray<ErhaiBootTarget *> *ErhaiBootTargetsPresent(ErhaiBootSwitchSpec *spec) {
+    if (spec.sysctlName) {
+        // Every target, as long as the kernel has the value at all.
+        int value = 0;
+        return readInt(spec.sysctlName, &value) ? spec.targets : @[];
+    }
     io_service_t svc = spec.service.service;
     if (!svc) return @[];
     NSMutableArray *present = [NSMutableArray array];
@@ -15,6 +27,12 @@ NSArray<ErhaiBootTarget *> *ErhaiBootTargetsPresent(ErhaiBootSwitchSpec *spec) {
 }
 
 NSString *ErhaiBootPending(ErhaiBootSwitchSpec *spec) {
+    if (spec.sysctlName) {
+        int value = 0;
+        if (!readInt(spec.sysctlName, &value)) return nil;
+        NSString *pending = [NSString stringWithFormat:@"%d", value];
+        return [pending isEqualToString:spec.cancelValue] ? nil : pending;
+    }
     return ErhaiRegString(ErhaiRegProperty(spec.service.service, spec.pendingKey));
 }
 
@@ -36,15 +54,23 @@ static OSStatus sendLoginWindowRestart(void) {
 }
 
 BOOL ErhaiBootRequest(ErhaiBootSwitchSpec *spec, NSString *value, BOOL restart, NSString **error) {
-    io_service_t svc = spec.service.service;
-    if (!svc) {
-        if (error) *error = [NSString stringWithFormat:L(@"switch.error.unavailable"), spec.service.className];
-        return NO;
-    }
-    kern_return_t kr = IORegistryEntrySetCFProperties(svc, (__bridge CFDictionaryRef)@{ spec.requestKey: value });
-    if (kr != KERN_SUCCESS) {
-        if (error) *error = [NSString stringWithFormat:L(@"switch.error.rejected"), kr];
-        return NO;
+    if (spec.sysctlName) {
+        int wanted = value.intValue;
+        if (sysctlbyname(spec.sysctlName.UTF8String, NULL, NULL, &wanted, sizeof(wanted)) != 0) {
+            if (error) *error = [NSString stringWithFormat:L(@"switch.error.rejected"), errno];
+            return NO;
+        }
+    } else {
+        io_service_t svc = spec.service.service;
+        if (!svc) {
+            if (error) *error = [NSString stringWithFormat:L(@"switch.error.unavailable"), spec.service.className];
+            return NO;
+        }
+        kern_return_t kr = IORegistryEntrySetCFProperties(svc, (__bridge CFDictionaryRef)@{ spec.requestKey: value });
+        if (kr != KERN_SUCCESS) {
+            if (error) *error = [NSString stringWithFormat:L(@"switch.error.rejected"), kr];
+            return NO;
+        }
     }
     OSStatus err = restart ? sendLoginWindowRestart() : noErr;
     if (err != noErr) {

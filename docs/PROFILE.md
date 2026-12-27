@@ -5,7 +5,7 @@
 
 设备配置是一个可选的 JSON5 文件，给 ErhaiStatus 加上某台设备自己的信息：macOS 自带接口读不到的读数、设备自己的开关、重启到其他系统的按钮，以及这台设备上的默认设置。没有配置时，ErhaiStatus 只显示每台 Mac 都有的内容。
 
-完整的例子是一加平板 2 Pro 的配置：[examples/onepluspad-2pro.json5](examples/onepluspad-2pro.json5)。
+完整的例子是一加平板 2 Pro 的配置：[examples/onepluspad-2pro.json5](examples/onepluspad-2pro.json5)。带蜂窝网络的例子是 Surface Pro 12 英寸（5G）的配置：[examples/surface-pro-12in-2nd.json5](examples/surface-pro-12in-2nd.json5)。
 
 ## 查找顺序
 
@@ -95,6 +95,7 @@ App 启动时读一次配置，按下面的顺序取第一个能读到、`schema
 |---|---|
 | `cluster_names` | CPU 簇的名字，最快的在前，可以按语言给。没有时用系统的 `hw.perflevelN.name`。 |
 | `network_classes` | 把网络控制器的 IOKit 类名映射到 `wifi`、`ethernet`、`usb` 或 `cellular`。网卡的服务或它的上级是这个类时，网络卡按这一类显示。其他网卡按系统报告的类型判断。 |
+| `network_kind_property` | 网络控制器（或它上级）上的一个注册表属性名，属性值是 `wifi`、`ethernet`、`usb` 或 `cellular`。给同一个控制器类同时服务几种网络的驱动用，先于 `network_classes` 判断。 |
 | `fast_charge` | 充电器描述里出现这段文字（不分大小写）时算作快充。另外，输入功率或充电器额定功率达到 18 W 也算快充。 |
 
 ## controls
@@ -104,7 +105,7 @@ App 启动时读一次配置，按下面的顺序取第一个能读到、`schema
 | 键 | 说明 |
 |---|---|
 | `id` | 标识，同时用于 `default_prefs` 里的显示位置。 |
-| `kind` | `preference-toggle` 或 `iokit-level`，见下。 |
+| `kind` | `preference-toggle`、`iokit-level` 或 `sysctl-toggle`，见下。 |
 | `label` | 显示的名字，可以按语言给。 |
 | `symbol` | SF Symbols 名字，默认 `switch.2`。 |
 
@@ -125,6 +126,13 @@ App 启动时读一次配置，按下面的顺序取第一个能读到、`schema
 | `set` | 写入请求的属性名：档位的值，0 为关。 |
 | `level` | 读出当前值的属性名，0 为关。面板只显示这里读到的值。驱动在它变化时发出 `kIOMessageServicePropertyChange`。 |
 | `levels` | 可选的档位，从低到高的正整数。 |
+
+`sysctl-toggle` 开关内核里的一个整数（sysctl），0 为关，例如蜂窝网络的移动数据和数据漫游。内核没有这个值时不显示这个开关。
+
+| 键 | 说明 |
+|---|---|
+| `sysctl` | sysctl 的名字。它要允许当前登录的用户写入。 |
+| `save_domain`、`save_key` | 可选，要写就两项都写：切换成功后把 0 或 1 作为整数记到这个偏好设置域的这个键里，供设备自己的登录任务在下次启动后写回内核。 |
 
 缺 `id`、`label` 或该种类必需的键的项会被忽略；`preference-toggle` 的 `invert` 和 `notify` 可以不写。
 
@@ -152,6 +160,37 @@ App 启动时读一次配置，按下面的顺序取第一个能读到、`schema
 | `update` | 可选，重启到这个目标是更新平台的第一步时写，内容是重启之后要做什么，可以按语言给。有新版本时，更新日志窗口里多一个“重启并更新”按钮；按下先显示这段说明，确认后请求这个目标并重启。只写在一个目标上。 |
 
 前五项缺一项、或者 `targets` 为空时，整个 `boot_switch` 被忽略。
+
+`boot_switch` 也可以不走 IOKit 服务，而用内核里的一个整数 sysctl：写 `sysctl`（名字）、`cancel_value` 和 `targets`，不写 `iokit`、`request`、`pending`。这时目标的 `id` 是写进去的整数，读回的值不等于 `cancel_value` 时算有挂起的请求，目标的 `present` 不起作用。
+
+## cellular
+
+设备的内核驱动把蜂窝基带的状态作为 sysctl 给出时写这一节。面板的网络卡展开后多两行：注册状态（本地网络或漫游、是否已连接、信号几格）和流量（今天、本期）；“更多”菜单里多出“运营商”（自动选择、搜索、手动选择）和“流量每月几号起算”。移动数据和数据漫游这两个开关用 `controls` 里的 `sysctl-toggle`。
+
+| 键 | 说明 |
+|---|---|
+| `state` | 整数。0 到 3 位是注册状态（1 本地网络，2 漫游，其他未注册），第 4 位是数据已连接，8 到 15 位是信号（0 到 31，更大表示未知）。只有这一项是必需的。 |
+| `rx_bytes`、`tx_bytes` | 64 位计数：本次启动以来蜂窝网络收、发的字节数。两项都有时才统计流量。 |
+| `scan` | 整数。写 1 开始搜索网络；读到 1 或 2 表示正在搜索，3 完成，4 失败，负数表示这次启动没有基带。 |
+| `operators` | 字符串，上次搜索找到的网络，每行一个：编号、状态（第 0 位本地网络，第 1 位不可用）、信号、名字，用制表符分开。 |
+| `operator` | 字符串。读出 `模式 编号 状态`（模式是 `auto` 或 `manual`，状态 1、2 正在切换，3 成功，4 被拒绝）；写入 `auto` 或 5 到 6 位数字的网络编号。 |
+| `save_domain` | 可选。选定的网络（编号或 `auto`）记到这个偏好设置域的 `operator` 键里，供设备自己的登录任务在下次启动后写回。 |
+
+流量只按天记字节数，存在 `~/Library/Application Support/ErhaiStatus/cellular-usage.json`，保留约一年。App 不读取、不显示、不保存设备或 SIM 卡的任何编号；网络的名字只在菜单打开时显示，写给驱动和记下来的只有网络编号或 `auto`。
+
+## actions
+
+一个数组，每项是设备内核能做的一件事，显示在“更多”菜单里。App 把一个整数写进 sysctl，然后每半秒读一次（最多一分钟），直到它不再是 `busy`，再按读到的值显示结果。
+
+| 键 | 说明 |
+|---|---|
+| `id` | 标识。 |
+| `label` | 菜单项的名字，可以按语言给。 |
+| `sysctl` | 整数 sysctl 的名字。内核没有它时不显示这一项。 |
+| `value` | 写入的值，默认 1。 |
+| `present` | 可选的整数 sysctl 名字，读到 1 时才显示这一项。 |
+| `busy` | 表示还在进行的值，默认 1。 |
+| `results` | 结果值（写成字符串，例如 `"2"`、`"-1"`）到 `{ title, text }` 的映射，可以按语言给；`default` 用于没列出的值。 |
 
 ## default_prefs
 

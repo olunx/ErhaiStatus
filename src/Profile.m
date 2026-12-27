@@ -204,6 +204,7 @@ typedef NS_ENUM(uint8_t, ErhaiSourceKind) {
 @property (nonatomic) ErhaiService *service;
 @property (nonatomic, copy) NSString *setKey, *levelKey;
 @property (nonatomic, copy) NSArray<NSNumber *> *levels;
+@property (nonatomic, copy, nullable) NSString *sysctlName, *saveDomain, *saveKey;
 @end
 
 @implementation ErhaiControlSpec
@@ -214,6 +215,13 @@ typedef NS_ENUM(uint8_t, ErhaiSourceKind) {
     self.invert = [c[@"invert"] isEqual:@YES];
     self.notify = stringValue(c[@"notify"]);
     return self.domain && self.key;
+}
+
+- (BOOL)readSysctlToggle:(NSDictionary *)c {
+    self.sysctlName = stringValue(c[@"sysctl"]);
+    self.saveDomain = stringValue(c[@"save_domain"]);
+    self.saveKey = stringValue(c[@"save_key"]);
+    return self.sysctlName && (self.saveDomain == nil) == (self.saveKey == nil);
 }
 
 - (BOOL)readLevel:(NSDictionary *)c services:(NSMutableDictionary<NSString *, ErhaiService *> *)services {
@@ -246,7 +254,8 @@ typedef NS_ENUM(uint8_t, ErhaiSourceKind) {
 @end
 
 @interface ErhaiBootSwitchSpec ()
-@property (nonatomic) ErhaiService *service;
+@property (nonatomic, nullable) ErhaiService *service;
+@property (nonatomic, copy, nullable) NSString *sysctlName;
 @property (nonatomic, copy) NSString *requestKey, *pendingKey, *cancelValue;
 @property (nonatomic, copy) NSArray<ErhaiBootTarget *> *targets;
 @end
@@ -254,8 +263,27 @@ typedef NS_ENUM(uint8_t, ErhaiSourceKind) {
 @implementation ErhaiBootSwitchSpec
 @end
 
+@interface ErhaiCellularSpec ()
+@property (nonatomic, copy) NSString *stateSysctl;
+@property (nonatomic, copy, nullable) NSString *rxSysctl, *txSysctl, *scanSysctl, *operatorsSysctl, *operatorSysctl, *saveDomain;
+@end
+
+@implementation ErhaiCellularSpec
+@end
+
+@interface ErhaiActionSpec ()
+@property (nonatomic, copy) NSString *identifier, *label, *sysctlName;
+@property (nonatomic) int value, busyValue;
+@property (nonatomic, copy, nullable) NSString *presentSysctl;
+@property (nonatomic, copy) NSDictionary<NSString *, NSArray<NSString *> *> *results;
+@end
+
+@implementation ErhaiActionSpec
+@end
+
 @implementation ErhaiProfile {
     NSDictionary<NSString *, ErhaiSource *> *_sources;
+    NSDictionary<NSString *, NSNumber *> *_networkKinds;
 }
 
 // -ProfilePath alone when given, so a profile can be tried, or the generic path taken with /dev/null.
@@ -285,12 +313,16 @@ static NSArray<NSString *> *profileCandidates(void) {
     return [[ErhaiProfile alloc] initWithDictionary:@{} path:nil];
 }
 
+- (NSNumber *)networkKindNamed:(id)value {
+    return [value isKindOfClass:[NSString class]] ? _networkKinds[value] : nil;
+}
+
 - (instancetype)initWithDictionary:(NSDictionary *)root path:(NSString *)path {
     self = [super init];
     if (!self) return nil;
     _path = [path copy];
-    warnUnknown(root, @[@"schema", @"device", @"platform", @"hardware", @"controls", @"boot_switch",
-                        @"default_prefs"], @"the profile");
+    warnUnknown(root, @[@"schema", @"device", @"platform", @"hardware", @"controls", @"boot_switch", @"cellular",
+                        @"actions", @"default_prefs"], @"the profile");
 
     NSDictionary *device = [root[@"device"] isKindOfClass:[NSDictionary class]] ? root[@"device"] : @{};
     warnUnknown(device, @[@"symbol"], @"device");
@@ -321,7 +353,7 @@ static NSArray<NSString *> *profileCandidates(void) {
                        kErhaiSlotGpuTemp, kErhaiSlotSkinTemp,
                        kErhaiSlotRefreshRate, kErhaiSlotBrightness];
     warnUnknown(hardware, [slots arrayByAddingObjectsFromArray:@[@"cluster_names", @"network_classes",
-                                                                  @"fast_charge"]], @"hardware");
+                                                                  @"network_kind_property", @"fast_charge"]], @"hardware");
     NSMutableDictionary *sources = [NSMutableDictionary dictionary];
     for (NSString *slot in slots) {
         if (!hardware[slot]) continue;
@@ -345,6 +377,8 @@ static NSArray<NSString *> *profileCandidates(void) {
         }
     }
     _networkClasses = [classes copy];
+    _networkKinds = [kinds copy];
+    _networkKindProperty = stringValue(hardware[@"network_kind_property"]);
     _fastChargeMarker = stringValue(hardware[@"fast_charge"]);
 
     NSMutableArray *controls = [NSMutableArray array];
@@ -362,9 +396,12 @@ static NSArray<NSString *> *profileCandidates(void) {
         } else if ([c[@"kind"] isEqual:@"iokit-level"]) {
             warnUnknown(c, [known arrayByAddingObjectsFromArray:@[@"iokit", @"set", @"level", @"levels"]], @"a control");
             complete = [spec readLevel:c services:services];
+        } else if ([c[@"kind"] isEqual:@"sysctl-toggle"]) {
+            warnUnknown(c, [known arrayByAddingObjectsFromArray:@[@"sysctl", @"save_domain", @"save_key"]], @"a control");
+            complete = [spec readSysctlToggle:c];
         }
         if (!complete || !spec.identifier || !spec.label) {
-            os_log(profileLog(), "ignoring control %{public}@: not a complete preference-toggle or iokit-level",
+            os_log(profileLog(), "ignoring control %{public}@: not a complete preference-toggle, iokit-level or sysctl-toggle",
                    spec.identifier ?: @"?");
             continue;
         }
@@ -374,7 +411,7 @@ static NSArray<NSString *> *profileCandidates(void) {
 
     NSDictionary *boot = [root[@"boot_switch"] isKindOfClass:[NSDictionary class]] ? root[@"boot_switch"] : nil;
     if (boot) {
-        warnUnknown(boot, @[@"iokit", @"request", @"pending", @"cancel_value", @"targets"], @"boot_switch");
+        warnUnknown(boot, @[@"iokit", @"request", @"pending", @"sysctl", @"cancel_value", @"targets"], @"boot_switch");
         NSMutableArray *targets = [NSMutableArray array];
         for (NSDictionary *t in [boot[@"targets"] isKindOfClass:[NSArray class]] ? boot[@"targets"] : @[]) {
             if (![t isKindOfClass:[NSDictionary class]] || !stringValue(t[@"id"])) continue;
@@ -392,7 +429,17 @@ static NSArray<NSString *> *profileCandidates(void) {
         NSString *request = stringValue(boot[@"request"]);
         NSString *pending = stringValue(boot[@"pending"]);
         NSString *cancel = stringValue(boot[@"cancel_value"]);
-        if (cls && request && pending && cancel && targets.count > 0) {
+        NSString *sysctlName = stringValue(boot[@"sysctl"]);
+        if (sysctlName && !cls && cancel && targets.count > 0) {
+            // One integer in the kernel: the request and the pending one are the same value.
+            ErhaiBootSwitchSpec *spec = [[ErhaiBootSwitchSpec alloc] init];
+            spec.sysctlName = sysctlName;
+            spec.requestKey = sysctlName;
+            spec.pendingKey = sysctlName;
+            spec.cancelValue = cancel;
+            spec.targets = [targets copy];
+            _bootSwitch = spec;
+        } else if (cls && request && pending && cancel && targets.count > 0) {
             ErhaiBootSwitchSpec *spec = [[ErhaiBootSwitchSpec alloc] init];
             spec.service = services[cls] ?: [[ErhaiService alloc] initWithClass:cls];
             spec.requestKey = request;
@@ -401,9 +448,56 @@ static NSArray<NSString *> *profileCandidates(void) {
             spec.targets = [targets copy];
             _bootSwitch = spec;
         } else {
-            os_log(profileLog(), "ignoring boot_switch: it needs iokit, request, pending, cancel_value and targets");
+            os_log(profileLog(), "ignoring boot_switch: it needs iokit, request, pending, cancel_value and targets, or sysctl, "
+                                 "cancel_value and targets");
         }
     }
+
+    NSDictionary *cell = [root[@"cellular"] isKindOfClass:[NSDictionary class]] ? root[@"cellular"] : nil;
+    if (cell) {
+        warnUnknown(cell, @[@"state", @"rx_bytes", @"tx_bytes", @"scan", @"operators", @"operator", @"save_domain"], @"cellular");
+        ErhaiCellularSpec *spec = [[ErhaiCellularSpec alloc] init];
+        spec.stateSysctl = stringValue(cell[@"state"]);
+        spec.rxSysctl = stringValue(cell[@"rx_bytes"]);
+        spec.txSysctl = stringValue(cell[@"tx_bytes"]);
+        spec.scanSysctl = stringValue(cell[@"scan"]);
+        spec.operatorsSysctl = stringValue(cell[@"operators"]);
+        spec.operatorSysctl = stringValue(cell[@"operator"]);
+        spec.saveDomain = stringValue(cell[@"save_domain"]);
+        if (spec.stateSysctl) {
+            _cellular = spec;
+        } else {
+            os_log(profileLog(), "ignoring cellular: it needs state");
+        }
+    }
+
+    NSMutableArray *actions = [NSMutableArray array];
+    for (NSDictionary *a in [root[@"actions"] isKindOfClass:[NSArray class]] ? root[@"actions"] : @[]) {
+        if (![a isKindOfClass:[NSDictionary class]]) continue;
+        warnUnknown(a, @[@"id", @"label", @"sysctl", @"value", @"present", @"busy", @"results"], @"an action");
+        ErhaiActionSpec *spec = [[ErhaiActionSpec alloc] init];
+        spec.identifier = stringValue(a[@"id"]);
+        spec.label = stringValue(ErhaiLocalized(a[@"label"]));
+        spec.sysctlName = stringValue(a[@"sysctl"]);
+        spec.value = [a[@"value"] isKindOfClass:[NSNumber class]] ? [a[@"value"] intValue] : 1;
+        spec.busyValue = [a[@"busy"] isKindOfClass:[NSNumber class]] ? [a[@"busy"] intValue] : 1;
+        spec.presentSysctl = stringValue(a[@"present"]);
+        NSMutableDictionary *results = [NSMutableDictionary dictionary];
+        NSDictionary *given = [a[@"results"] isKindOfClass:[NSDictionary class]] ? a[@"results"] : @{};
+        for (id key in given) {
+            NSDictionary *r = [given[key] isKindOfClass:[NSDictionary class]] ? given[key] : nil;
+            NSString *title = stringValue(ErhaiLocalized(r[@"title"]));
+            if (![key isKindOfClass:[NSString class]] || !title) continue;
+            results[key] = @[title, stringValue(ErhaiLocalized(r[@"text"])) ?: @""];
+        }
+        spec.results = results;
+        if (!spec.identifier || !spec.label || !spec.sysctlName) {
+            os_log(profileLog(), "ignoring action %{public}@: it needs id, label and sysctl", spec.identifier ?: @"?");
+            continue;
+        }
+        [actions addObject:spec];
+    }
+    _actions = [actions copy];
 
     _defaultPrefs = [root[@"default_prefs"] isKindOfClass:[NSDictionary class]] ? [root[@"default_prefs"] copy] : @{};
     return self;
