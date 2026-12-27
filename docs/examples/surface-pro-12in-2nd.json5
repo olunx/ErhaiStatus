@@ -59,6 +59,9 @@
       { id: "1", label: "Windows", symbol: "pc" },
     ],
   },
+  // The panel is 2196 pixels across; its sharp sizes are the ones the port's display driver offers. The driver scales in
+  // software and is told the pixels across after a change.
+  display_sizes: { native_width: 2196, recommended_percent: 150, draws_sysctl: "kern.surface_display_draws" },
   actions: [
     {
       // Only when macOS runs from the internal disk: the logs of the last starts go to the D500 system stick.

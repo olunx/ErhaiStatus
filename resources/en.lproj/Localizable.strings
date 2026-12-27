@@ -200,3 +200,13 @@
 "cell.reset.day" = "Day %d";
 "action.notStarted" = "Not Started";
 "action.notStartedText" = "This system does not offer it, or it is already under way.";
+
+"display.sizes.title" = "Display Size";
+"display.sizes.only" = "Only one sharp size in this start";
+"display.sizes.percent" = "  (%d%%)";
+"display.sizes.recommended" = "  (%d%%, recommended)";
+"display.sizes.failed" = "The Size Was Not Changed";
+"display.sizes.keep.title" = "Keep This Display Size?";
+"display.sizes.keep.text" = "Without a choice within 15 seconds the earlier size comes back.";
+"display.sizes.keep.yes" = "Keep";
+"display.sizes.keep.no" = "Revert";

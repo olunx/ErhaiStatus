@@ -194,6 +194,16 @@ An array of things the device's kernel does when asked, shown in the More menu. 
 | `busy` | The value that means still under way, 1 by default. |
 | `results` | A map from the result (as a string, such as `"2"` or `"-1"`) to `{ title, text }`, which can be given per language; `default` is for values not listed. |
 
+## display_sizes
+
+With this section the More menu has Display Size: the built-in panel's sharp sizes (the modes with two pixels a point, and the panel's own width at one pixel a point), switched with the system's own display calls, so macOS remembers the choice. A new size is tried first and kept only when confirmed within 15 seconds; otherwise the earlier size comes back.
+
+| Key | Meaning |
+|---|---|
+| `native_width` | The panel's own width in pixels. With it the panel's own size is listed, and each size is named by its scale when that is a step of 25 percent. |
+| `recommended_percent` | Optional: the scale marked as recommended. |
+| `draws_sysctl` | Optional name of an integer sysctl: after every change the pixels across macOS now draws at are written to it, for a display driver that scales by itself. |
+
 ## default_prefs
 
 Default settings on this device, over the app's built-in ones. What the user changed still wins; Reset Defaults returns to these values.

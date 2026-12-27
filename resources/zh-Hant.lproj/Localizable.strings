@@ -200,3 +200,13 @@
 "cell.reset.day" = "%d 號";
 "action.notStarted" = "沒有開始";
 "action.notStartedText" = "這個系統不提供這項功能，或者它正在進行。";
+
+"display.sizes.title" = "顯示大小";
+"display.sizes.only" = "這次啟動只有一種清晰大小";
+"display.sizes.percent" = "（%d%%）";
+"display.sizes.recommended" = "（%d%%，建議）";
+"display.sizes.failed" = "沒有切換成功";
+"display.sizes.keep.title" = "保留這個顯示大小嗎？";
+"display.sizes.keep.text" = "15 秒內不選擇會自動恢復原來的大小。";
+"display.sizes.keep.yes" = "保留";
+"display.sizes.keep.no" = "恢復";

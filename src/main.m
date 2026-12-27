@@ -8,6 +8,7 @@
 #import <ServiceManagement/ServiceManagement.h>
 #import "BootSwitch.h"
 #import "Cellular.h"
+#import "DisplaySizes.h"
 #import "Controls.h"
 #import "MenuBarRenderer.h"
 #import "Prefs.h"
@@ -75,6 +76,7 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
     NSMenuItem *_toolUpdateMenuItem;
 
     ErhaiCellular *_cellular;
+    ErhaiDisplaySizes *_displaySizes;
     NSMutableArray<NSMenuItem *> *_deviceMenuItems;
 }
 
@@ -84,6 +86,7 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
     _profile = [ErhaiProfile load];
     _store = [[ErhaiPrefStore alloc] initWithProfileDefaults:_profile.defaultPrefs];
     _controls = ErhaiMakeControls(_profile, _store);
+    if (_profile.displaySizes) _displaySizes = [[ErhaiDisplaySizes alloc] initWithSpec:_profile.displaySizes];
     if (_profile.cellular || _profile.actions.count > 0) {
         _cellular = [[ErhaiCellular alloc] initWithSpec:_profile.cellular actions:_profile.actions];
     }
@@ -788,7 +791,8 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
 - (void)refreshDeviceMenuItems {
     for (NSMenuItem *item in _deviceMenuItems) [self.moreMenu removeItem:item];
     _deviceMenuItems = [NSMutableArray array];
-    NSArray<NSMenuItem *> *items = [_cellular menuItems];
+    NSArray<NSMenuItem *> *items = [_cellular menuItems] ?: @[];
+    if (_displaySizes) items = [items arrayByAddingObject:[_displaySizes menuItem]];
     if (items.count == 0) return;
     // Before the last three: Customize, a separator, Quit.
     NSInteger at = MAX(self.moreMenu.numberOfItems - 3, 0);

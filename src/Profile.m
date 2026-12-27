@@ -272,6 +272,14 @@ typedef NS_ENUM(uint8_t, ErhaiSourceKind) {
 @implementation ErhaiCellularSpec
 @end
 
+@interface ErhaiDisplaySizesSpec ()
+@property (nonatomic) int nativeWidth, recommendedPercent;
+@property (nonatomic, copy, nullable) NSString *drawsSysctl;
+@end
+
+@implementation ErhaiDisplaySizesSpec
+@end
+
 @interface ErhaiActionSpec ()
 @property (nonatomic, copy) NSString *identifier, *label, *sysctlName;
 @property (nonatomic) int value, busyValue;
@@ -323,7 +331,7 @@ static NSArray<NSString *> *profileCandidates(void) {
     if (!self) return nil;
     _path = [path copy];
     warnUnknown(root, @[@"schema", @"device", @"platform", @"hardware", @"controls", @"boot_switch", @"cellular",
-                        @"actions", @"default_prefs"], @"the profile");
+                        @"actions", @"display_sizes", @"default_prefs"], @"the profile");
 
     NSDictionary *device = [root[@"device"] isKindOfClass:[NSDictionary class]] ? root[@"device"] : @{};
     warnUnknown(device, @[@"symbol"], @"device");
@@ -472,6 +480,16 @@ static NSArray<NSString *> *profileCandidates(void) {
         } else {
             os_log(profileLog(), "ignoring cellular: it needs state");
         }
+    }
+
+    NSDictionary *sizes = [root[@"display_sizes"] isKindOfClass:[NSDictionary class]] ? root[@"display_sizes"] : nil;
+    if (sizes) {
+        warnUnknown(sizes, @[@"native_width", @"recommended_percent", @"draws_sysctl"], @"display_sizes");
+        ErhaiDisplaySizesSpec *spec = [[ErhaiDisplaySizesSpec alloc] init];
+        spec.nativeWidth = [sizes[@"native_width"] isKindOfClass:[NSNumber class]] ? [sizes[@"native_width"] intValue] : 0;
+        spec.recommendedPercent = [sizes[@"recommended_percent"] isKindOfClass:[NSNumber class]] ? [sizes[@"recommended_percent"] intValue] : 0;
+        spec.drawsSysctl = stringValue(sizes[@"draws_sysctl"]);
+        _displaySizes = spec;
     }
 
     NSMutableArray *actions = [NSMutableArray array];

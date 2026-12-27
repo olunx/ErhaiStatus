@@ -81,6 +81,16 @@ typedef NS_ENUM(NSInteger, ErhaiNetLinkKind) {
 @property (nonatomic, readonly, copy, nullable) NSString *importUsage;
 @end
 
+// "Display Size" in the More menu: the built-in panel's sharp sizes.
+@interface ErhaiDisplaySizesSpec : NSObject
+// The panel's own width in pixels: its size at one pixel a point is listed too, and sizes are named by their scale. 0: not known.
+@property (nonatomic, readonly) int nativeWidth;
+// The scale to mark as recommended, in percent; 0 for none.
+@property (nonatomic, readonly) int recommendedPercent;
+// An integer sysctl the display driver is told the pixels across in, after every change.
+@property (nonatomic, readonly, copy, nullable) NSString *drawsSysctl;
+@end
+
 // Something the device's kernel does when asked: an integer written to a sysctl, which then reads as `busy` until it is
 // done and as its result after that.
 @interface ErhaiActionSpec : NSObject
@@ -144,6 +154,7 @@ extern NSString *const kErhaiSlotBrightness;
 @property (nonatomic, readonly, nullable) ErhaiBootSwitchSpec *bootSwitch;
 @property (nonatomic, readonly, nullable) ErhaiCellularSpec *cellular;
 @property (nonatomic, readonly, copy) NSArray<ErhaiActionSpec *> *actions;
+@property (nonatomic, readonly, nullable) ErhaiDisplaySizesSpec *displaySizes;
 @property (nonatomic, readonly, copy) NSDictionary<NSString *, id> *defaultPrefs;
 
 - (nullable ErhaiSource *)source:(NSString *)slot;

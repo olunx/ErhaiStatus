@@ -200,3 +200,13 @@
 "cell.reset.day" = "%d 号";
 "action.notStarted" = "没有开始";
 "action.notStartedText" = "这个系统不提供这项功能，或者它正在进行。";
+
+"display.sizes.title" = "显示大小";
+"display.sizes.only" = "这次启动只有一种清晰大小";
+"display.sizes.percent" = "（%d%%）";
+"display.sizes.recommended" = "（%d%%，推荐）";
+"display.sizes.failed" = "没有切换成功";
+"display.sizes.keep.title" = "保留这个显示大小吗？";
+"display.sizes.keep.text" = "15 秒内不选择会自动恢复原来的大小。";
+"display.sizes.keep.yes" = "保留";
+"display.sizes.keep.no" = "恢复";
