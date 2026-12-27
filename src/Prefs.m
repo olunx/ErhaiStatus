@@ -31,11 +31,17 @@ static NSString *const kLevelPrefix = @"ControlLevel.";
     NSUserDefaults *_defaults;
     NSDictionary<NSString *, id> *_registered;
     ErhaiPrefs _prefs;
+    BOOL _withoutPower;
 }
 
 - (instancetype)initWithProfileDefaults:(NSDictionary<NSString *, id> *)profileDefaults {
+    return [self initWithProfileDefaults:profileDefaults power:YES];
+}
+
+- (instancetype)initWithProfileDefaults:(NSDictionary<NSString *, id> *)profileDefaults power:(BOOL)power {
     self = [super init];
     if (!self) return nil;
+    _withoutPower = !power;
     _defaults = [NSUserDefaults standardUserDefaults];
     NSMutableDictionary *registered = [NSMutableDictionary dictionary];
     for (NSUInteger i = 0; i < ErhaiFlagCount; ++i) registered[kFlags[i].key] = @(kFlags[i].on);
@@ -49,6 +55,9 @@ static NSString *const kLevelPrefix = @"ControlLevel.";
 
 - (void)load {
     for (NSUInteger i = 0; i < ErhaiFlagCount; ++i) _prefs.flags[i] = [_defaults boolForKey:kFlags[i].key];
+    if (_withoutPower) {
+        _prefs.flags[ErhaiFlagBarPower] = _prefs.flags[ErhaiFlagBarPowerOnBattery] = _prefs.flags[ErhaiFlagPanelPower] = NO;
+    }
     double sec = [_defaults doubleForKey:kRefreshKey];
     _prefs.refreshSec = kRefreshDefault;
     for (NSUInteger i = 0; i < kErhaiRefreshChoiceCount; ++i) {

@@ -334,8 +334,9 @@ static NSArray<NSString *> *profileCandidates(void) {
                         @"actions", @"display_sizes", @"default_prefs"], @"the profile");
 
     NSDictionary *device = [root[@"device"] isKindOfClass:[NSDictionary class]] ? root[@"device"] : @{};
-    warnUnknown(device, @[@"symbol"], @"device");
+    warnUnknown(device, @[@"symbol", @"name"], @"device");
     _deviceSymbol = stringValue(device[@"symbol"]);
+    _deviceName = stringValue(ErhaiLocalized(device[@"name"]));
 
     NSDictionary *platform = [root[@"platform"] isKindOfClass:[NSDictionary class]] ? root[@"platform"] : @{};
     warnUnknown(platform, @[@"github", @"directory", @"upgrade", @"manages_app"], @"platform");
@@ -362,7 +363,8 @@ static NSArray<NSString *> *profileCandidates(void) {
                        kErhaiSlotGpuTemp, kErhaiSlotSkinTemp,
                        kErhaiSlotRefreshRate, kErhaiSlotBrightness];
     warnUnknown(hardware, [slots arrayByAddingObjectsFromArray:@[@"cluster_names", @"network_classes",
-                                                                  @"network_kind_property", @"fast_charge"]], @"hardware");
+                                                                  @"network_kind_property", @"fast_charge", @"power"]], @"hardware");
+    _withoutPower = [hardware[@"power"] isEqual:@NO];
     NSMutableDictionary *sources = [NSMutableDictionary dictionary];
     for (NSString *slot in slots) {
         if (!hardware[slot]) continue;

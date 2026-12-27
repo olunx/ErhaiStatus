@@ -32,6 +32,8 @@ typedef struct {
 
 @interface ErhaiPrefStore : NSObject
 - (instancetype)initWithProfileDefaults:(NSDictionary<NSString *, id> *)profileDefaults;
+// With `power` NO (the profile's hardware.power: false) the three power flags always read as off, whatever is stored.
+- (instancetype)initWithProfileDefaults:(NSDictionary<NSString *, id> *)profileDefaults power:(BOOL)power;
 @property (nonatomic, readonly) ErhaiPrefs prefs;
 // Writes only the keys whose values changed; a value equal to its default removes the user's.
 - (void)save:(ErhaiPrefs)prefs;

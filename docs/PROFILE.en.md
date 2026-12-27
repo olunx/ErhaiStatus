@@ -55,6 +55,7 @@ A service or sysctl that is not found is not an error: the row or part of a row 
 | Key | Description |
 |---|---|
 | `symbol` | The SF Symbols name of the icon at the top left of the panel, such as `ipad.landscape`. By default `laptopcomputer` on a Mac with a battery, `desktopcomputer` otherwise. |
+| `name` | The device name in the panel's header; may be given per language. By default the product name the machine itself reports. A name too long for the header ends in an ellipsis and never covers the buttons on its right. |
 
 The device name is not set in the profile: it is the `product-name` of the device tree's `/product` node, else `hw.model`.
 
@@ -97,6 +98,7 @@ Three more keys are not sources:
 | `network_classes` | Maps IOKit class names of network controllers to `wifi`, `ethernet`, `usb` or `cellular`. When an interface's service or one of its ancestors is such a class, the network card shows that kind. Other interfaces go by the type the system reports. |
 | `network_kind_property` | The name of a registry property, on a network controller or a service above it, whose value is `wifi`, `ethernet`, `usb` or `cellular`. For a driver whose one controller class serves several kinds of network; looked at before `network_classes`. |
 | `fast_charge` | Text that, found in the charger's description (in any case), marks fast charging. An input or a charger rating of 18 W or more also counts as fast. |
+| `power` | `false` says the port has no power readings this app can use: no power card, no power item in the menu bar, and the three power settings are not offered on the Customize page. `true` by default. |
 
 ## controls
 

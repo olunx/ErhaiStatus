@@ -953,7 +953,7 @@ static void appendSmoothCurve(CGContextRef ctx, const CGPoint pts[kErhaiSparklin
                         controls:(NSArray<ErhaiControl *> *)controls {
     ErhaiPanelModel *m = [[ErhaiPanelModel alloc] init];
     ErhaiPowerSample power = [metrics readPowerFull:NO];
-    m.deviceName = metrics.machineName;
+    m.deviceName = profile.deviceName ?: metrics.machineName;
     m.deviceSymbol = profile.deviceSymbol ?: (power.valid && power.batteryInstalled ? @"laptopcomputer"
                                                                                       : @"desktopcomputer");
     NSOperatingSystemVersion v = NSProcessInfo.processInfo.operatingSystemVersion;
@@ -967,6 +967,7 @@ static void appendSmoothCurve(CGContextRef ctx, const CGPoint pts[kErhaiSparklin
     m.gpuName = metrics.gpuName;
     m.kernelRelease = metrics.kernelRelease;
     m.hasBootSwitch = profile.bootSwitch != nil;
+    m.hasPower = !profile.withoutPower;
     m.showsLaunchAtLogin = !profile.managesApp;
     m.controls = controls;
     return m;
@@ -1222,7 +1223,10 @@ static NSTextField *addLabel(NSView *parent, NSFont *font, NSColor *color, NSTex
 }
 
 - (void)layoutHeader {
-    _titleLabel.frame = NSMakeRect(44.0, 1.0, labelWidth(_titleLabel, _titleLabel.stringValue), 18.0);
+    // A long name ends in an ellipsis before the version and the More button, and never lies over them.
+    CGFloat room = kInnerWidth - 34.0 - 44.0;
+    if (!_versionPill.hidden) room -= 6.0 + MIN(_versionPill.fittedWidth, room / 2.0);
+    _titleLabel.frame = NSMakeRect(44.0, 1.0, MIN(labelWidth(_titleLabel, _titleLabel.stringValue), room), 18.0);
     CGFloat pillX = NSMaxX(_titleLabel.frame) + 6.0;
     _versionPill.frame = NSMakeRect(pillX, 2.0, MIN(_versionPill.fittedWidth, kInnerWidth - 34.0 - pillX), 16.0);
     _macOSField.frame = NSMakeRect(44.0, 20.0, labelWidth(_macOSField, _macOSField.stringValue), 16.0);
@@ -1402,17 +1406,28 @@ static NSTextField *addLabel(NSView *parent, NSFont *font, NSColor *color, NSTex
 // A checkbox per flag, two to a row, the last across the card; returns the bottom.
 - (CGFloat)addFlagBoxes:(const ErhaiFlagBox *)boxes count:(NSUInteger)count to:(NSView *)card {
     CGFloat columnW = (kInnerWidth - 2 * kInset - 6.0) / 2.0;
+    // Without power readings (the profile's hardware.power: false) the three power settings are not offered.
+    NSUInteger offered = 0;
+    for (NSUInteger i = 0; i < count; ++i) offered += [self offersFlag:boxes[i].flag];
+    NSUInteger at = 0;
     for (NSUInteger i = 0; i < count; ++i) {
-        BOOL last = i + 1 == count;
+        if (![self offersFlag:boxes[i].flag]) continue;
+        BOOL wide = at + 1 == offered && at % 2 == 0;
         NSButton *box = [NSButton checkboxWithTitle:L(boxes[i].label) target:self action:@selector(onFlagBox:)];
         box.font = bodyFont();
         box.tag = (NSInteger)boxes[i].flag;
-        box.frame = NSMakeRect(kInset + (i % 2) * (columnW + 6.0), 30.0 + (i / 2) * 22.0,
-                               last ? kInnerWidth - 2 * kInset : columnW, 18.0);
+        box.frame = NSMakeRect(kInset + (at % 2) * (columnW + 6.0), 30.0 + (at / 2) * 22.0,
+                               wide ? kInnerWidth - 2 * kInset : columnW, 18.0);
         [card addSubview:box];
         [_flagBoxes addObject:box];
+        ++at;
     }
-    return 30.0 + ((count + 1) / 2) * 22.0;
+    return 30.0 + ((offered + 1) / 2) * 22.0;
+}
+
+- (BOOL)offersFlag:(ErhaiFlag)flag {
+    return _model.hasPower
+        || (flag != ErhaiFlagBarPower && flag != ErhaiFlagBarPowerOnBattery && flag != ErhaiFlagPanelPower);
 }
 
 - (ErhaiBentoCardView *)addPrefCard:(NSString *)section {

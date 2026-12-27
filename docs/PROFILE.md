@@ -55,6 +55,7 @@ App 启动时读一次配置，按下面的顺序取第一个能读到、`schema
 | 键 | 说明 |
 |---|---|
 | `symbol` | 面板左上角图标用的 SF Symbols 名字，例如 `ipad.landscape`。默认是有电池的 Mac 用 `laptopcomputer`，其他用 `desktopcomputer`。 |
+| `name` | 面板顶部显示的设备名字，可以按语言给。默认用机器自己报告的产品名；名字太长时末尾显示省略号，不会盖住右边的按钮。 |
 
 设备名不能在配置里改：它取自设备树的 `/product` 节点的 `product-name`，没有时用 `hw.model`。
 
@@ -97,6 +98,7 @@ App 启动时读一次配置，按下面的顺序取第一个能读到、`schema
 | `network_classes` | 把网络控制器的 IOKit 类名映射到 `wifi`、`ethernet`、`usb` 或 `cellular`。网卡的服务或它的上级是这个类时，网络卡按这一类显示。其他网卡按系统报告的类型判断。 |
 | `network_kind_property` | 网络控制器（或它上级）上的一个注册表属性名，属性值是 `wifi`、`ethernet`、`usb` 或 `cellular`。给同一个控制器类同时服务几种网络的驱动用，先于 `network_classes` 判断。 |
 | `fast_charge` | 充电器描述里出现这段文字（不分大小写）时算作快充。另外，输入功率或充电器额定功率达到 18 W 也算快充。 |
+| `power` | 写 `false` 表示这个移植没有本应用能读的电源数据：不显示电源卡片和菜单栏的电源项，自定义页里也不出现这三个开关。默认 `true`。 |
 
 ## controls
 

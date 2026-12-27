@@ -84,7 +84,7 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
     (void)notification;
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     _profile = [ErhaiProfile load];
-    _store = [[ErhaiPrefStore alloc] initWithProfileDefaults:_profile.defaultPrefs];
+    _store = [[ErhaiPrefStore alloc] initWithProfileDefaults:_profile.defaultPrefs power:!_profile.withoutPower];
     _controls = ErhaiMakeControls(_profile, _store);
     if (_profile.displaySizes) _displaySizes = [[ErhaiDisplaySizes alloc] initWithSpec:_profile.displaySizes];
     if (_profile.cellular || _profile.actions.count > 0) {

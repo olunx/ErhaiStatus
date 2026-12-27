@@ -128,6 +128,11 @@ extern NSString *const kErhaiSlotBrightness;
 
 @property (nonatomic, readonly, copy, nullable) NSString *path;
 @property (nonatomic, readonly, copy, nullable) NSString *deviceSymbol;
+// device.name: the name in the panel's header, in place of the product name the machine itself reports.
+@property (nonatomic, readonly, copy, nullable) NSString *deviceName;
+// hardware.power: false. The port has no power readings this app can use: no power card, no power item in the menu bar
+// and no settings for either.
+@property (nonatomic, readonly) BOOL withoutPower;
 
 // The platform is a GitHub repository, "owner/name": its name, author and page follow from it.
 @property (nonatomic, readonly, copy, nullable) NSString *platformGithub;

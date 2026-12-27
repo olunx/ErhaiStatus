@@ -29,6 +29,7 @@ CGFloat ErhaiPopoverMaxHeightForVisibleHeight(CGFloat visibleHeight);
 @property (nonatomic, copy, nullable) NSString *gpuName;
 @property (nonatomic, copy, nullable) NSString *kernelRelease;
 @property (nonatomic) BOOL hasBootSwitch;
+@property (nonatomic) BOOL hasPower;
 @property (nonatomic) BOOL showsLaunchAtLogin;
 @property (nonatomic, copy) NSArray<ErhaiControl *> *controls;
 @end

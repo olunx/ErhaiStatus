@@ -4,7 +4,9 @@
 // here: it publishes no frequencies and no temperatures yet, so the panel shows none.
 {
   schema: 1,
-  device: { symbol: "ipad.landscape" },
+  // The header shows this name and not the product name the machine reports, which is long enough to reach the
+  // header's buttons.
+  device: { symbol: "ipad.landscape", name: "Surface Pro" },
   platform: {
     // No `directory`: the port has no releases, so nothing is checked for updates.
     github: "olunx/UniXNU-surface-pro-12in-2nd",
@@ -13,6 +15,9 @@
   },
   hardware: {
     gpu_name: "Adreno X2-45",
+    // The port's battery is not the service this app reads, and macOS shows the battery itself: no power card, no power
+    // item in the menu bar, no settings for them.
+    power: false,
     brightness: { iokit: "SurfaceBacklight", key: "IODisplayParameters/brightness" },
     // Wi-Fi and the 5G modem are two instances of one Ethernet controller class; each names its kind in this property.
     network_kind_property: "surface-link",
