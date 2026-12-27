@@ -186,10 +186,7 @@ static void tell(NSString *title, NSString *text) {
     NSString *place = L(s.place == ErhaiCellHome ? @"cell.place.home" : s.place == ErhaiCellRoaming ? @"cell.place.roaming" : @"cell.place.none");
     NSString *link = L(s.connected ? @"cell.connected" : @"cell.disconnected");
     NSString *bars = s.bars < 0 ? L(@"cell.signal.unknown") : [NSString stringWithFormat:L(@"cell.signal.bars"), s.bars];
-    // With the network named, "home network" says nothing more; roaming is still said.
-    NSString *title = self.titleText;
-    if (!title) return [NSString stringWithFormat:@"%@ · %@ · %@", place, link, bars];
-    return [NSString stringWithFormat:@"%@ · %@", title, self.detailText];
+    return [NSString stringWithFormat:@"%@ · %@ · %@", place, link, bars];
 }
 
 // What stands beside the title: "connected · signal 4/5", with "roaming" first when roaming, or "not registered".

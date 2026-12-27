@@ -15,11 +15,11 @@ NS_ASSUME_NONNULL_BEGIN
 // Reads the counters and adds what they have grown by to today's usage. Cheap; called with every sample of the network.
 - (void)sample;
 
-// "Carrier 5G · connected · signal 4/5" ("Home network · …" where the modem names no network and no generation), or
-// nil while the kernel has no modem values in this start.
+// "Home network · connected · signal 4/5" (the More menu's line and the network card's detail row), or nil while the
+// kernel has no modem values in this start. The network's name is in the panel's heading (titleText), not here.
 @property (nonatomic, readonly, copy, nullable) NSString *statusText;
-// "Carrier 5G": the name of the network it is registered with and the generation of the connection; nil when not
-// registered or when the kernel gives neither.
+// "Carrier 5G", the heading above the panel's quick controls: the name of the network it is registered with and the
+// generation of the connection; nil when not registered or when the kernel gives neither.
 @property (nonatomic, readonly, copy, nullable) NSString *titleText;
 // "connected · signal 4/5" ("roaming · …" when roaming, "not registered"): what the panel shows beside the title; nil
 // while the kernel has no modem values in this start.
