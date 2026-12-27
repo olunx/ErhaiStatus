@@ -82,5 +82,9 @@
       },
     },
   ],
-  default_prefs: {},
+  default_prefs: {
+    // Not tried on this machine's keyboard cover; macOS's own setting has the scroll direction. Customize brings them back.
+    "ShowControl.reverse-mouse": false,
+    "ShowControl.reverse-trackpad": false,
+  },
 }
