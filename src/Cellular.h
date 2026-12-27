@@ -15,8 +15,12 @@ NS_ASSUME_NONNULL_BEGIN
 // Reads the counters and adds what they have grown by to today's usage. Cheap; called with every sample of the network.
 - (void)sample;
 
-// "Home network · connected · signal 4/5", or nil while the kernel has no modem values in this start.
+// "Carrier 5G · connected · signal 4/5" ("Home network · …" where the modem names no network and no generation), or
+// nil while the kernel has no modem values in this start.
 @property (nonatomic, readonly, copy, nullable) NSString *statusText;
+// "Carrier 5G": the name of the network it is registered with and the generation of the connection; nil when not
+// registered or when the kernel gives neither.
+@property (nonatomic, readonly, copy, nullable) NSString *titleText;
 // "today 120 MB · period 3.2 GB", or nil without counters.
 @property (nonatomic, readonly, copy, nullable) NSString *usageText;
 

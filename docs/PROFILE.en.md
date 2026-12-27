@@ -171,11 +171,12 @@ For a device whose kernel driver offers the cellular modem's state as sysctls. T
 
 | Key | Meaning |
 |---|---|
-| `state` | Integer. Bits 0 to 3 say where the modem is registered (1 the home network, 2 roaming, else not registered), bit 4 that a data connection is up, bits 8 to 15 the signal (0 to 31; more means not known). The only required key. |
+| `state` | Integer. Bits 0 to 3 say where the modem is registered (1 the home network, 2 roaming, else not registered), bit 4 that a data connection is up, bits 8 to 15 the signal (0 to 31; more means not known), bits 16 to 19 the generation of the connection (2 to 5 for 2G to 5G; 0, also from a kernel that does not give it, means not known). The only required key. |
 | `rx_bytes`, `tx_bytes` | 64-bit counters: bytes received and sent over the cellular network since the start. Usage is kept only with both. |
 | `scan` | Integer. Writing 1 starts a search for networks; 1 or 2 read back mean it is under way, 3 done, 4 failed, a negative value that there is no modem in this start. |
 | `operators` | String: the networks the last search found, one a line: number, state (bit 0 the home network, bit 1 not allowed), signal and name, tabs between. |
 | `operator` | String. Reads as `mode number state` (mode `auto` or `manual`; state 1 and 2 switching, 3 taken, 4 refused); takes `auto` or a network's number of five or six digits. |
+| `name` | String. The name of the network the modem is registered with, as the modem gives it; empty when not known. The panel and the menu call the network by it, with the generation ("Carrier 5G"), and it is the network card's title while the cellular link carries the traffic. The name is shown and never written to a file. |
 | `save_domain` | Optional. The chosen network (its number, or `auto`) is written under the key `operator` of this preferences domain, for the device's own login job to choose again after the next start. |
 
 Usage is bytes a day and nothing else, in `~/Library/Application Support/ErhaiStatus/cellular-usage.json`, kept for about a year. The app reads, shows and stores no number of the device or of the SIM. The names of the networks are shown while the menu is open; only a network's number or `auto` is given to the driver or written down.

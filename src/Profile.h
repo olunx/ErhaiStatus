@@ -74,6 +74,7 @@ typedef NS_ENUM(NSInteger, ErhaiNetLinkKind) {
 @property (nonatomic, readonly, copy, nullable) NSString *scanSysctl;
 @property (nonatomic, readonly, copy, nullable) NSString *operatorsSysctl;
 @property (nonatomic, readonly, copy, nullable) NSString *operatorSysctl;
+@property (nonatomic, readonly, copy, nullable) NSString *nameSysctl;
 // Where a chosen network is written down (key "operator") for the next start.
 @property (nonatomic, readonly, copy, nullable) NSString *saveDomain;
 // A usage file of the same form kept by an earlier tool (a path, ~ for the home folder): taken over once, when this

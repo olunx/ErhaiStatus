@@ -52,6 +52,7 @@
     scan: "kern.surface_cell_scan",
     operators: "kern.surface_cell_operators",
     operator: "kern.surface_cell_operator",
+    name: "kern.surface_cell_name",
     save_domain: "org.surface.cell",
     // The days the port's earlier menu bar tool counted.
     import_usage: "~/Library/Application Support/Surface5G/usage.json",
@@ -91,6 +92,8 @@
     },
   ],
   default_prefs: {
+    // The owner wants no network speed in the menu bar; the panel has it. Customize brings it back.
+    ShowBarNetwork: false,
     // Not tried on this machine's keyboard cover; macOS's own setting has the scroll direction. Customize brings them back.
     "ShowControl.reverse-mouse": false,
     "ShowControl.reverse-trackpad": false,

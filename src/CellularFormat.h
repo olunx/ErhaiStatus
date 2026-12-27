@@ -5,7 +5,9 @@
 // the Surface Pro 12-inch port's driver (olunx/UniXNU-surface-pro-12in-2nd, package/yoga-usb/surface_cell_ctl.c), the first
 // to offer them:
 //   state      bits 0-3 where the modem is registered (1 the home network, 2 roaming, else not registered), bit 4 a data
-//              connection is up, bits 8-15 the signal as the modem reports it (0 to 31; more than 31: not known)
+//              connection is up, bits 8-15 the signal as the modem reports it (0 to 31; more than 31: not known), bits 16-19
+//              the generation of the connection (2 to 5; 0, also from a kernel that does not give it: not known)
+//   name       the name of the network the modem is registered with, as the modem gives it; empty when not known
 //   operators  the networks the last search found, one a line: number, state (bit 0 the home network, bit 1 not allowed),
 //              signal and name, tabs between
 //   operator   "auto 52501 0": the mode (auto, manual), the network's number ("-" when not known), the last choice's state
@@ -24,6 +26,7 @@ typedef struct {
     ErhaiCellPlace place;
     bool connected;
     int bars;                 // 0 to 5; -1 when the modem gives no signal figure
+    int generation;           // 2 to 5; 0 when not known or not registered
 } ErhaiCellState;
 
 // 0 to 5 bars from the modem's 0 to 31; -1 for a figure outside that.
@@ -37,7 +40,14 @@ static inline ErhaiCellState erhai_cell_state(int32_t state) {
     s.place = registered == 1 ? ErhaiCellHome : registered == 2 ? ErhaiCellRoaming : ErhaiCellNotRegistered;
     s.connected = (state & 16) != 0;
     s.bars = erhai_cell_bars((state >> 8) & 255);
+    int generation = (state >> 16) & 15;
+    s.generation = s.place != ErhaiCellNotRegistered && generation >= 2 && generation <= 5 ? generation : 0;
     return s;
+}
+
+// "5G", "4G", "3G", "2G"; NULL for no generation.
+static inline const char *erhai_cell_generation(int generation) {
+    return generation == 5 ? "5G" : generation == 4 ? "4G" : generation == 3 ? "3G" : generation == 2 ? "2G" : NULL;
 }
 
 // A network's number: five or six digits and nothing else. Only such a text, or "auto", is ever given to a driver.

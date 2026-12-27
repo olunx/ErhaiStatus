@@ -20,6 +20,13 @@ int main(void) {
     s = erhai_cell_state(0);
     assert(s.place == ErhaiCellNotRegistered && !s.connected && s.bars == 0);
     assert(erhai_cell_state(5).place == ErhaiCellNotRegistered);
+    // The generation: bits 16-19, 2 to 5, and none when not registered or from a kernel that does not give it.
+    assert(erhai_cell_state(1 | 16 | (25 << 8)).generation == 0);
+    assert(erhai_cell_state(1 | 16 | (25 << 8) | (5 << 16)).generation == 5 && erhai_cell_state(2 | (4 << 16)).generation == 4);
+    assert(erhai_cell_state(1 | (5 << 16)).bars == 0 && erhai_cell_state(1 | (5 << 16) | (31 << 8)).bars == 5);
+    assert(erhai_cell_state(0 | (5 << 16)).generation == 0 && erhai_cell_state(1 | (1 << 16)).generation == 0 && erhai_cell_state(1 | (9 << 16)).generation == 0);
+    assert(!strcmp(erhai_cell_generation(5), "5G") && !strcmp(erhai_cell_generation(4), "4G") && !strcmp(erhai_cell_generation(3), "3G"));
+    assert(!strcmp(erhai_cell_generation(2), "2G") && !erhai_cell_generation(0) && !erhai_cell_generation(6));
 
     // Only five or six digits are a network's number.
     assert(erhai_cell_number("52501") && erhai_cell_number("310260"));

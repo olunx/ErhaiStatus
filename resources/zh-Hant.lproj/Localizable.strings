@@ -175,6 +175,7 @@
 "cell.op.auto" = "自動選擇";
 "cell.op.manual" = "手動選擇";
 "cell.op.unknown" = "尚未讀到";
+"cell.op.now" = "%@：%@";
 "cell.op.switching" = "正在切換…";
 "cell.op.refused" = "上次選擇沒有成功";
 "cell.op.chooseAuto" = "自動選擇";

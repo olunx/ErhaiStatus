@@ -439,6 +439,7 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
 
 - (void)refreshPopoverTelemetry {
     _popoverController.cellularStatus = _cellular.statusText;
+    _popoverController.cellularTitle = _cellular.titleText;
     _popoverController.cellularUsage = _cellular.usageText;
     [_popoverController updateWithCpu:_cpu
                          cpuSparkline:_cpuHistory

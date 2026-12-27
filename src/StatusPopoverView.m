@@ -2036,7 +2036,7 @@ static NSBitmapImageRep *bitmap(NSSize size, CGFloat scale) {
                 break;
             case ErhaiNetLinkCellular:
                 symbol = @"antenna.radiowaves.left.and.right";
-                kind = L(@"panel.net.cellular");
+                kind = self.cellularTitle ?: L(@"panel.net.cellular");
                 break;
             case ErhaiNetLinkUSB:
                 kind = L(@"panel.net.usb");

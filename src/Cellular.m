@@ -3,8 +3,8 @@
 // BSD-2-Clause-Patent, by the same owner), which this replaces there: the same values, the same bookkeeping and the same
 // care with what is kept. Usage is bytes a day in ~/Library/Application Support/ErhaiStatus/cellular-usage.json and
 // nothing else. No number of the device or of the SIM and no address is read, shown or stored. The names of the networks
-// around are shown in the menu while it is open; only a network's number, checked to be five or six digits, or the word
-// auto is given to the driver or written down.
+// (the one it is registered with, those a search found) are shown in the panel and the menu and kept in memory for that;
+// only a network's number, checked to be five or six digits, or the word auto is given to the driver or written down.
 #import "Cellular.h"
 #import "CellularFormat.h"
 #import "StatusFormat.h"
@@ -59,8 +59,9 @@ static void tell(NSString *title, NSString *text) {
     uint64_t _received, _sent;
     NSMutableDictionary<NSString *, NSArray<NSNumber *> *> *_days;
     NSInteger _resetDay;
-    // The networks of the last search, as the open menu lists them.
+    // The networks of the last search, as the open menu lists them: their numbers, and their names for the messages.
     NSArray<NSString *> *_found;
+    NSArray<NSString *> *_foundNames;
 }
 
 - (instancetype)initWithSpec:(ErhaiCellularSpec *)spec actions:(NSArray<ErhaiActionSpec *> *)actions {
@@ -71,6 +72,7 @@ static void tell(NSString *title, NSString *text) {
     _days = [NSMutableDictionary dictionary];
     _resetDay = 1;
     _found = @[];
+    _foundNames = @[];
     if (spec.rxSysctl && spec.txSysctl) {
         NSURL *support = [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
         NSURL *folder = [support URLByAppendingPathComponent:@"ErhaiStatus" isDirectory:YES];
@@ -159,6 +161,24 @@ static void tell(NSString *title, NSString *text) {
     return total;
 }
 
+// The name of the network the modem is registered with, as the modem gives it; nil when it gives none.
+- (NSString *)networkName {
+    NSString *name = [readText(_spec.nameSysctl) stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    return name.length ? name : nil;
+}
+
+// "Carrier 5G": the network's name and the generation of the connection, either alone where the other is not known.
+- (NSString *)titleText {
+    int state = 0;
+    if (!_spec || !readInt(_spec.stateSysctl, &state)) return nil;
+    ErhaiCellState s = erhai_cell_state(state);
+    if (s.place == ErhaiCellNotRegistered) return nil;
+    const char *generation = erhai_cell_generation(s.generation);
+    NSString *name = [self networkName];
+    if (name && generation) return [NSString stringWithFormat:@"%@ %s", name, generation];
+    return name ?: (generation ? @(generation) : nil);
+}
+
 - (NSString *)statusText {
     int state = 0;
     if (!_spec || !readInt(_spec.stateSysctl, &state)) return nil;
@@ -166,7 +186,11 @@ static void tell(NSString *title, NSString *text) {
     NSString *place = L(s.place == ErhaiCellHome ? @"cell.place.home" : s.place == ErhaiCellRoaming ? @"cell.place.roaming" : @"cell.place.none");
     NSString *link = L(s.connected ? @"cell.connected" : @"cell.disconnected");
     NSString *bars = s.bars < 0 ? L(@"cell.signal.unknown") : [NSString stringWithFormat:L(@"cell.signal.bars"), s.bars];
-    return [NSString stringWithFormat:@"%@ · %@ · %@", place, link, bars];
+    // With the network named, "home network" says nothing more; roaming is still said.
+    NSString *title = self.titleText;
+    if (!title) return [NSString stringWithFormat:@"%@ · %@ · %@", place, link, bars];
+    if (s.place == ErhaiCellRoaming) return [NSString stringWithFormat:@"%@ · %@ · %@ · %@", title, place, link, bars];
+    return [NSString stringWithFormat:@"%@ · %@ · %@", title, link, bars];
 }
 
 - (NSString *)usageText {
@@ -211,7 +235,9 @@ static NSMenuItem *line(NSString *text) {
     NSMenu *list = [[NSMenu alloc] initWithTitle:@""];
     list.autoenablesItems = NO;
     NSString *head = L([mode isEqualToString:@"manual"] ? @"cell.op.manual" : [mode isEqualToString:@"auto"] ? @"cell.op.auto" : @"cell.op.unknown");
-    if (erhai_cell_number(number.UTF8String)) head = [head stringByAppendingFormat:@" (%@)", number];
+    // The network by its name; by its number only when the modem gives no name.
+    NSString *now = [self networkName] ?: (erhai_cell_number(number.UTF8String) ? number : nil);
+    if (now) head = [NSString stringWithFormat:L(@"cell.op.now"), head, now];
     [list addItem:line(head)];
     if (choice == 1 || choice == 2) [list addItem:line(L(@"cell.op.switching"))];
     if (choice == 4) [list addItem:line(L(@"cell.op.refused"))];
@@ -225,16 +251,29 @@ static NSMenuItem *line(NSString *text) {
     [list addItem:search];
     if (scan == 4) [list addItem:line(L(@"cell.op.searchFailed"))];
     if (scan == 3) {
-        NSMutableArray<NSString *> *found = [NSMutableArray array];
+        NSMutableArray<NSString *> *found = [NSMutableArray array], *foundNames = [NSMutableArray array];
         [list addItem:[NSMenuItem separatorItem]];
         NSString *rows = readText(_spec.operatorsSysctl) ?: @"";
-        for (NSString *row in [rows componentsSeparatedByString:@"\n"]) {
+        NSArray<NSString *> *lines = [rows componentsSeparatedByString:@"\n"];
+        // A network is listed by its name. Its number is added only where the name alone would not tell it from another
+        // in the list, and stands alone where the modem gives no name.
+        NSCountedSet<NSString *> *names = [NSCountedSet set];
+        for (NSString *row in lines) {
+            const char *text = row.UTF8String;
+            ErhaiCellNetwork network;
+            if (!text || !erhai_cell_network(text, strlen(text), &network)) continue;
+            NSString *name = [NSString stringWithUTF8String:network.name];
+            if (name.length) [names addObject:name];
+        }
+        for (NSString *row in lines) {
             const char *text = row.UTF8String;
             ErhaiCellNetwork network;
             if (!text || !erhai_cell_network(text, strlen(text), &network)) continue;
             NSString *identifier = @(network.number);
             NSString *name = [NSString stringWithUTF8String:network.name] ?: @"";
-            NSString *title = name.length ? [NSString stringWithFormat:@"%@ (%@)", name, identifier] : identifier;
+            NSString *title = !name.length ? identifier
+                : [names countForObject:name] > 1 ? [NSString stringWithFormat:@"%@ (%@)", name, identifier] : name;
+            [foundNames addObject:title];
             int bars = erhai_cell_bars(network.signal);
             if (bars >= 0) title = [title stringByAppendingFormat:@" · %@", [NSString stringWithFormat:L(@"cell.signal.bars"), bars]];
             if (network.state & 1) title = [title stringByAppendingFormat:@" · %@", L(@"cell.op.home")];
@@ -247,6 +286,7 @@ static NSMenuItem *line(NSString *text) {
         }
         if (found.count == 0) [list addItem:line(L(@"cell.op.none"))];
         _found = found;
+        _foundNames = foundNames;
     }
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:L(@"cell.op.title") action:NULL keyEquivalent:@""];
     item.submenu = list;
@@ -333,12 +373,18 @@ static NSMenuItem *line(NSString *text) {
         [timer invalidate];
         if (choice == 3) {
             tell(L(@"cell.op.switched"), [value isEqualToString:@"auto"] ? L(@"cell.op.switchedAuto")
-                                                                       : [NSString stringWithFormat:L(@"cell.op.switchedManual"), value]);
+                                                                       : [NSString stringWithFormat:L(@"cell.op.switchedManual"), [strongSelf nameOfFound:value] ?: value]);
         } else {
             tell(L(@"cell.op.notSwitched"), L(@"cell.op.notSwitchedRefused"));
         }
     }];
     [NSRunLoop.mainRunLoop addTimer:watch forMode:NSRunLoopCommonModes];
+}
+
+// What the list called the network with this number; the number where the list no longer has it.
+- (NSString *)nameOfFound:(NSString *)number {
+    NSUInteger at = [_found indexOfObject:number];
+    return at != NSNotFound && at < _foundNames.count ? _foundNames[at] : number;
 }
 
 - (void)chooseAutomatic:(NSMenuItem *)sender {

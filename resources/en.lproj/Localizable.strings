@@ -175,6 +175,7 @@
 "cell.op.auto" = "Automatic";
 "cell.op.manual" = "Chosen by hand";
 "cell.op.unknown" = "Not known yet";
+"cell.op.now" = "%@: %@";
 "cell.op.switching" = "Switching…";
 "cell.op.refused" = "The last choice was refused";
 "cell.op.chooseAuto" = "Choose Automatically";
