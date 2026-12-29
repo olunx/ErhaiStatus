@@ -49,6 +49,17 @@
       save_key: "roaming",
     },
     {
+      // Only in a start whose kernel turns the picture with the tablet: on, the picture stays as it is. The port's login
+      // tool gives the kernel this again after a login.
+      id: "turn-lock",
+      kind: "sysctl-toggle",
+      label: { en: "Lock Rotation", "zh-Hans": "锁定旋转", "zh-Hant": "鎖定旋轉" },
+      symbol: "lock.rotation",
+      sysctl: "kern.surface_turn_lock",
+      save_domain: "org.surface.cell",
+      save_key: "turnlock",
+    },
+    {
       // Only on a kernel that offers the upright display size (780 × 1170 in Display Size): which of the tablet's
       // long edges is up. A kernel without the value has no such switch.
       id: "upright-way",
