@@ -60,6 +60,15 @@
       save_key: "turnlock",
     },
     {
+      // macOS's own Accessibility Keyboard, for use without a keyboard. The port's login tool switches it when this
+      // changes and sets this when the keyboard is closed; a start without that tool has no such value.
+      id: "screen-keyboard",
+      kind: "sysctl-toggle",
+      label: { en: "On-Screen Keyboard", "zh-Hans": "屏幕键盘", "zh-Hant": "螢幕鍵盤" },
+      symbol: "keyboard",
+      sysctl: "kern.surface_osk",
+    },
+    {
       // Only on a kernel that offers the upright display size (780 × 1170 in Display Size): which of the tablet's
       // long edges is up. A kernel without the value has no such switch.
       id: "upright-way",
